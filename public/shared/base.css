@@ -1,0 +1,288 @@
+/* Die Wissensleiter - gemeinsames Design. Alles lokal, keine externen Schriften. */
+
+:root {
+  --nacht: #0b1440;
+  --nacht-hell: #152063;
+  --nacht-tief: #060b26;
+  --gold: #e8b923;
+  --gold-dunkel: #8d6f10;
+  --orange: #e07b1e;
+  --gruen: #19a463;
+  --gruen-dunkel: #0e6b40;
+  --rot: #d63b2f;
+  --rot-dunkel: #8e2119;
+  --weiss: #f4f6ff;
+  --grau: #aab2d5;
+  --rand: 2px;
+  --schrift: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--schrift);
+  color: var(--weiss);
+  background: var(--nacht-tief);
+}
+
+body {
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 0%, #1b2a7a 0%, rgba(11, 20, 64, 0) 60%),
+    radial-gradient(ellipse 100% 60% at 50% 110%, #101a52 0%, rgba(6, 11, 38, 0) 70%),
+    var(--nacht);
+  background-attachment: fixed;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 { font-weight: 700; letter-spacing: 0.01em; margin: 0 0 0.5em; }
+
+a { color: var(--gold); }
+
+.marke {
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* ---------- Sechseck-Antwortfelder ---------- */
+
+.hex {
+  --hex-form: polygon(3.5% 0, 96.5% 0, 100% 50%, 96.5% 100%, 3.5% 100%, 0 50%);
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--rand);
+  border: 0;
+  margin: 0;
+  background: linear-gradient(180deg, var(--gold) 0%, var(--gold-dunkel) 100%);
+  clip-path: var(--hex-form);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.hex:disabled { cursor: default; }
+
+.hex-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 100%;
+  min-height: 52px;
+  height: 100%;
+  padding: 0.6em 1.6em;
+  clip-path: var(--hex-form);
+  background: linear-gradient(180deg, #16215e 0%, #0d1545 100%);
+  text-align: left;
+}
+
+.hex-letter {
+  flex: 0 0 auto;
+  font-weight: 800;
+  color: var(--gold);
+  min-width: 1.1em;
+}
+
+.hex-text { flex: 1 1 auto; line-height: 1.25; }
+
+.hex-zeichen { flex: 0 0 auto; font-weight: 800; font-size: 1.2em; }
+
+.hex:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.08); }
+.hex:focus-visible { outline: 3px solid var(--weiss); outline-offset: 3px; }
+
+.hex.gewaehlt { background: linear-gradient(180deg, #ffb347 0%, var(--orange) 100%); }
+.hex.gewaehlt .hex-inner { background: linear-gradient(180deg, var(--orange) 0%, #b45c0d 100%); }
+.hex.gewaehlt .hex-letter { color: #2a1400; }
+
+.hex.richtig { background: linear-gradient(180deg, #3ad98a 0%, var(--gruen-dunkel) 100%); }
+.hex.richtig .hex-inner { background: linear-gradient(180deg, var(--gruen) 0%, var(--gruen-dunkel) 100%); }
+.hex.richtig .hex-letter { color: #04281a; }
+
+.hex.falsch { background: linear-gradient(180deg, #ff6a5c 0%, var(--rot-dunkel) 100%); }
+.hex.falsch .hex-inner { background: linear-gradient(180deg, var(--rot) 0%, var(--rot-dunkel) 100%); }
+.hex.falsch .hex-letter { color: #2d0703; }
+
+.hex.verborgen { opacity: 0.28; }
+.hex.verborgen .hex-text { text-decoration: line-through; }
+
+.puls { animation: puls 0.9s ease-in-out infinite; }
+@keyframes puls {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+
+.einblenden { animation: einblenden 0.35s ease both; }
+@keyframes einblenden {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Knoepfe ---------- */
+
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 48px;
+  padding: 0.7em 1.4em;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.knopf:hover:not(:disabled) { background: rgba(232, 185, 35, 0.16); }
+.knopf:focus-visible { outline: 3px solid var(--weiss); outline-offset: 2px; }
+.knopf:disabled { opacity: 0.45; cursor: default; }
+.knopf.voll { background: var(--gold); color: #1a1200; }
+.knopf.voll:hover:not(:disabled) { background: #ffd34d; }
+.knopf.gefahr { border-color: var(--rot); color: #ff9b91; }
+.knopf.gefahr:hover:not(:disabled) { background: rgba(214, 59, 47, 0.2); }
+.knopf.still { border-color: #3a4590; color: var(--grau); }
+.knopf.still:hover:not(:disabled) { background: rgba(58, 69, 144, 0.25); }
+.knopf.klein { min-height: 34px; padding: 0.3em 0.8em; font-size: 0.86rem; border-radius: 8px; }
+
+/* ---------- Karten, Felder ---------- */
+
+.karte {
+  background: rgba(13, 21, 69, 0.78);
+  border: 1px solid #2b3780;
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+}
+
+.karte h2 { color: var(--gold); font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+label { display: block; font-size: 0.86rem; color: var(--grau); margin-bottom: 0.3em; }
+
+input[type="text"], input[type="password"], input[type="number"], select, textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55em 0.7em;
+  border: 1px solid #39459c;
+  border-radius: 8px;
+  background: #0a1138;
+  color: var(--weiss);
+  font: inherit;
+}
+textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+
+input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; accent-color: var(--gold); }
+
+.zeile { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.spalten { display: grid; gap: 1rem; }
+.wachsen { flex: 1 1 auto; }
+.rechts { margin-left: auto; }
+
+.hinweis { color: var(--grau); font-size: 0.86rem; line-height: 1.5; }
+.warnung {
+  border-left: 4px solid var(--gold);
+  background: rgba(232, 185, 35, 0.1);
+  padding: 0.6em 0.8em;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+.fehler {
+  border-left: 4px solid var(--rot);
+  background: rgba(214, 59, 47, 0.14);
+  padding: 0.6em 0.8em;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+.erfolg {
+  border-left: 4px solid var(--gruen);
+  background: rgba(25, 164, 99, 0.14);
+  padding: 0.6em 0.8em;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.pille {
+  display: inline-block;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+.pille.gold { color: var(--gold); }
+.pille.gruen { color: #4ee29b; }
+.pille.rot { color: #ff8f84; }
+.pille.grau { color: var(--grau); }
+
+/* ---------- Ampel ---------- */
+.ampel { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 0.4em; vertical-align: -1px; }
+.ampel.gruen { background: var(--gruen); }
+.ampel.gelb { background: #f2b705; }
+.ampel.rot { background: var(--rot); }
+.ampel.grau { background: #6b74a8; }
+
+/* ---------- Tabellen ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 0.5em 0.6em; text-align: left; border-bottom: 1px solid #263173; }
+th { color: var(--gold); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+tbody tr:hover { background: rgba(43, 55, 128, 0.3); }
+td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Herzen, Timer ---------- */
+.herzen { display: inline-flex; gap: 0.2em; font-size: 1.1em; }
+.herz { color: var(--rot); }
+.herz.leer { color: #3d4683; }
+
+.timer-balken {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #1b2566;
+  overflow: hidden;
+}
+.timer-fuellung {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--gruen), var(--gold));
+  transition: width 0.25s linear;
+}
+.timer-fuellung.knapp { background: linear-gradient(90deg, var(--orange), var(--rot)); }
+
+/* ---------- Leiter ---------- */
+.leiter { display: flex; flex-direction: column-reverse; gap: 3px; }
+.leiter-stufe {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.3em 0.7em;
+  border-radius: 6px;
+  font-size: 0.92rem;
+  color: var(--grau);
+  background: rgba(21, 32, 99, 0.45);
+}
+.leiter-stufe .nr { min-width: 1.6em; text-align: right; font-weight: 700; }
+.leiter-stufe .pkt { margin-left: auto; font-variant-numeric: tabular-nums; }
+.leiter-stufe.sicher { color: var(--gold); border: 1px solid rgba(232, 185, 35, 0.5); }
+.leiter-stufe.geschafft { background: rgba(25, 164, 99, 0.22); color: #b7f0d2; }
+.leiter-stufe.aktuell {
+  background: linear-gradient(90deg, var(--gold), #c79a0f);
+  color: #1b1300;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px rgba(232, 185, 35, 0.35);
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

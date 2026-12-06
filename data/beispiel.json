@@ -1,0 +1,602 @@
+{
+  "set_title": "Imperialismus und Erster Weltkrieg – Beispielsatz",
+  "subject": "Geschichte (RZG)",
+  "level": "2. Sek E",
+  "learning_goals": [
+    { "id": "1.1", "text": "die Gründe für den Imperialismus nennen und erklären" },
+    { "id": "1.2", "text": "die Aufteilung Afrikas und Asiens und ihre Folgen beschreiben" },
+    { "id": "1.3", "text": "Rechtfertigungen des Kolonialismus kritisch beurteilen" },
+    { "id": "2.1", "text": "Bündnisse und Wettrüsten vor 1914 erklären" },
+    { "id": "2.2", "text": "den Weg von Sarajevo bis zum Kriegsausbruch begründen" },
+    { "id": "3.1", "text": "den Grabenkrieg und die neuen Waffen erklären" },
+    { "id": "3.2", "text": "Kriegsende, Versailles und deren Folgen beurteilen" },
+    { "id": "4.1", "text": "gesellschaftliche Folgen des Krieges beurteilen" }
+  ],
+  "questions": [
+    {
+      "id": "q-001", "step": 1, "block": "A",
+      "question": "In welchen Jahren fand die Kongo-Konferenz in Berlin statt?",
+      "answers": [
+        { "text": "1884/85", "correct": true },
+        { "text": "1870/71", "correct": false },
+        { "text": "1899/1900", "correct": false },
+        { "text": "1914/15", "correct": false }
+      ],
+      "explanation": "An der Kongo-Konferenz 1884/85 teilten die europäischen Mächte Afrika unter sich auf – ohne einen einzigen Afrikaner zu fragen.",
+      "hint": "Es war rund dreissig Jahre vor dem Ersten Weltkrieg.",
+      "learning_goal": "1.2", "source": "Zeitstrahl, Station «Kongo-Konferenz»"
+    },
+    {
+      "id": "q-002", "step": 1, "block": "A",
+      "question": "Wer erschoss am 28. Juni 1914 den österreichischen Thronfolger in Sarajevo?",
+      "answers": [
+        { "text": "Gavrilo Princip", "correct": true },
+        { "text": "Matthias Erzberger", "correct": false },
+        { "text": "Wladimir Lenin", "correct": false },
+        { "text": "Cecil Rhodes", "correct": false }
+      ],
+      "explanation": "Der 19-jährige bosnisch-serbische Attentäter Gavrilo Princip erschoss Franz Ferdinand und dessen Frau Sophie.",
+      "hint": "Der Täter war erst 19 Jahre alt und bosnisch-serbischer Herkunft.",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Attentat von Sarajevo»"
+    },
+    {
+      "id": "q-003", "step": 1, "block": "A",
+      "question": "An welchem Datum schwiegen die Waffen des Ersten Weltkriegs?",
+      "answers": [
+        { "text": "11. November 1918", "correct": true },
+        { "text": "28. Juni 1914", "correct": false },
+        { "text": "28. Juni 1919", "correct": false },
+        { "text": "22. April 1915", "correct": false }
+      ],
+      "explanation": "Am 11. November 1918 unterzeichnete Matthias Erzberger in einem Eisenbahnwaggon bei Compiègne den Waffenstillstand.",
+      "hint": "Der Tag wird oft mit «11.11.» abgekürzt.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Waffenstillstand»"
+    },
+    {
+      "id": "q-004", "step": 2, "block": "A",
+      "question": "Was ist eine Kolonie?",
+      "answers": [
+        { "text": "Ein Gebiet, das ein fremder Staat beherrscht und ausbeutet", "correct": true },
+        { "text": "Ein Staat, der freiwillig auf eine eigene Armee verzichtet", "correct": false },
+        { "text": "Eine Stadt, die allein vom Handel mit Gewürzen lebt", "correct": false },
+        { "text": "Ein Gebiet, das sich selbst eine Verfassung gibt", "correct": false }
+      ],
+      "explanation": "In einer Kolonie dürfen die Menschen nicht selbst bestimmen: Ein fremder Staat herrscht und nutzt die Rohstoffe.",
+      "hint": "Entscheidend ist die Frage: Wer darf dort bestimmen?",
+      "learning_goal": "1.1", "source": "Zeitstrahl, Station «Kongo-Konferenz»"
+    },
+    {
+      "id": "q-005", "step": 2, "block": "A",
+      "question": "Wie nannten die Europäer die Mitglieder des chinesischen Geheimbunds von 1900?",
+      "answers": [
+        { "text": "Boxer", "correct": true },
+        { "text": "Herero", "correct": false },
+        { "text": "Bolschewiki", "correct": false },
+        { "text": "Pazifisten", "correct": false }
+      ],
+      "explanation": "Weil die Mitglieder Kampfkunst trainierten, nannten die Europäer sie «Boxer». Daher der Name Boxeraufstand.",
+      "hint": "Der Name kommt vom Kampfsport-Training der Mitglieder.",
+      "learning_goal": "1.2", "source": "Zeitstrahl, Station «Boxeraufstand»"
+    },
+    {
+      "id": "q-006", "step": 2, "block": "A",
+      "question": "Welche Waffe prägte den Grabenkrieg an der Westfront am stärksten?",
+      "answers": [
+        { "text": "Das Maschinengewehr", "correct": true },
+        { "text": "Der Zeppelin", "correct": false },
+        { "text": "Das U-Boot", "correct": false },
+        { "text": "Die Armbrust", "correct": false }
+      ],
+      "explanation": "Ein einziges Maschinengewehr feuerte rund 500 Schuss pro Minute und machte Angriffe fast unmöglich.",
+      "hint": "Diese Waffe ersetzte 50 bis 100 Gewehrschützen.",
+      "learning_goal": "3.1", "source": "Vertiefung «Maschinengewehr und Grabenkrieg»"
+    },
+    {
+      "id": "q-007", "step": 3, "block": "A",
+      "question": "Welches riesige Gebiet erhielt König Leopold II. als privaten Besitz?",
+      "answers": [
+        { "text": "Den Kongo", "correct": true },
+        { "text": "Indien", "correct": false },
+        { "text": "Namibia", "correct": false },
+        { "text": "Den Sudan", "correct": false }
+      ],
+      "explanation": "An der Kongo-Konferenz wurde dem belgischen König Leopold II. der Kongo persönlich zugesprochen.",
+      "hint": "Das Gebiet trägt denselben Namen wie die Konferenz.",
+      "learning_goal": "1.2", "source": "Zeitstrahl, Station «Kongo-Konferenz»"
+    },
+    {
+      "id": "q-008", "step": 3, "block": "A",
+      "question": "Wo musste Deutschland am 28. Juni 1919 den Friedensvertrag unterzeichnen?",
+      "answers": [
+        { "text": "Im Spiegelsaal von Versailles", "correct": true },
+        { "text": "In einem Eisenbahnwaggon bei Compiègne", "correct": false },
+        { "text": "Im Friedenspalast in Den Haag", "correct": false },
+        { "text": "Im Reichstag in Berlin", "correct": false }
+      ],
+      "explanation": "Der Vertrag wurde genau dort unterzeichnet, wo 1871 das Deutsche Kaiserreich ausgerufen worden war.",
+      "hint": "Der Ort gab dem Vertrag seinen Namen.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Versailles»"
+    },
+    {
+      "id": "q-009", "step": 3, "block": "A",
+      "question": "Welche drei Staaten bildeten 1907 die Triple Entente?",
+      "answers": [
+        { "text": "Grossbritannien, Frankreich und Russland", "correct": true },
+        { "text": "Deutschland, Österreich-Ungarn und Italien", "correct": false },
+        { "text": "Grossbritannien, Frankreich und Italien", "correct": false },
+        { "text": "Russland, Serbien und Griechenland", "correct": false }
+      ],
+      "explanation": "1904 verbündeten sich Grossbritannien und Frankreich, 1907 kam Russland dazu: die Triple Entente war komplett.",
+      "hint": "Deutschland fühlte sich danach eingekreist.",
+      "learning_goal": "2.1", "source": "Zeitstrahl, Station «Entente cordiale»"
+    },
+    {
+      "id": "q-010", "step": 4, "block": "A",
+      "question": "Welches Gas setzten deutsche Truppen 1915 bei Ypern erstmals in grossem Stil ein?",
+      "answers": [
+        { "text": "Chlorgas", "correct": true },
+        { "text": "Senfgas", "correct": false },
+        { "text": "Kohlendioxid", "correct": false },
+        { "text": "Lachgas", "correct": false }
+      ],
+      "explanation": "Am 22. April 1915 trieb bei Ypern eine grün-gelbe Chlorgaswolke in die französischen Gräben. Senfgas kam erst später.",
+      "hint": "Die Wolke war grün-gelb und verätzte Augen und Lungen.",
+      "learning_goal": "3.1", "source": "Vertiefung «Der Gaskrieg»"
+    },
+    {
+      "id": "q-011", "step": 4, "block": "A",
+      "question": "Wer führte in Indien den gewaltlosen Widerstand gegen die britische Herrschaft an?",
+      "answers": [
+        { "text": "Mahatma Gandhi", "correct": true },
+        { "text": "Nelson Mandela", "correct": false },
+        { "text": "Martin Luther King", "correct": false },
+        { "text": "Rudyard Kipling", "correct": false }
+      ],
+      "explanation": "Gandhi, ein indischer Rechtsanwalt, setzte auf Widerstand ohne Gewalt. Mandela und King beriefen sich später auf ihn.",
+      "hint": "Er war Rechtsanwalt und wurde durch den Salzmarsch bekannt.",
+      "learning_goal": "4.1", "source": "Vertiefung «Gandhi»"
+    },
+    {
+      "id": "q-012", "step": 4, "block": "A",
+      "question": "Wie viele Menschen starben im Ersten Weltkrieg ungefähr?",
+      "answers": [
+        { "text": "Rund 17 Millionen", "correct": true },
+        { "text": "Rund 170 000", "correct": false },
+        { "text": "Rund 1,7 Millionen", "correct": false },
+        { "text": "Rund 60 Millionen", "correct": false }
+      ],
+      "explanation": "Rund 17 Millionen Menschen starben, davon fast 10 Millionen Soldaten. Deutschland verlor allein 1,8 Millionen Männer.",
+      "hint": "Es waren mehr als zehn Millionen, aber deutlich weniger als im Zweiten Weltkrieg.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Waffenstillstand»"
+    },
+    {
+      "id": "q-013", "step": 5, "block": "A",
+      "question": "Warum heissen Panzer auf Englisch «tanks»?",
+      "answers": [
+        { "text": "Die Transportkisten waren als Wassertanks getarnt", "correct": true },
+        { "text": "Die Fahrzeuge brauchten besonders grosse Treibstofftanks", "correct": false },
+        { "text": "Der Erfinder der ersten Fahrzeuge hiess Henry Tank", "correct": false },
+        { "text": "Die Besatzung sass wie in einem Tank im Wasser", "correct": false }
+      ],
+      "explanation": "Um das Projekt geheim zu halten, deklarierten die Briten die Transportkisten als «Wassertanks». Der Tarnname blieb.",
+      "hint": "Der Name hat mit Geheimhaltung zu tun.",
+      "learning_goal": "3.1", "source": "Vertiefung «Die Entwicklung des Panzers»"
+    },
+    {
+      "id": "q-014", "step": 5, "block": "A",
+      "question": "In welchem Jahr erhielten die Frauen in der Schweiz das Stimmrecht?",
+      "answers": [
+        { "text": "1971", "correct": true },
+        { "text": "1918", "correct": false },
+        { "text": "1920", "correct": false },
+        { "text": "1945", "correct": false }
+      ],
+      "explanation": "Deutschland und Grossbritannien führten das Frauenstimmrecht 1918 ein, die USA 1920. Die Schweiz brauchte bis 1971.",
+      "hint": "Es war über fünfzig Jahre später als in Deutschland.",
+      "learning_goal": "4.1", "source": "Vertiefung «Frauen im Ersten Weltkrieg»"
+    },
+    {
+      "id": "q-015", "step": 5, "block": "A",
+      "question": "Welche neue Weltorganisation entstand 1919 mit Sitz in Genf?",
+      "answers": [
+        { "text": "Der Völkerbund", "correct": true },
+        { "text": "Die UNO", "correct": false },
+        { "text": "Das Rote Kreuz", "correct": false },
+        { "text": "Der Internationale Gerichtshof", "correct": false }
+      ],
+      "explanation": "Der Völkerbund in Genf sollte künftige Kriege verhindern. Er war der Vorläufer der heutigen UNO.",
+      "hint": "Die UNO ist seine Nachfolgerin.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Versailles / Völkerbund»"
+    },
+    {
+      "id": "q-016", "step": 6, "block": "B",
+      "question": "Welche drei Hauptgründe nennt man für den europäischen Imperialismus?",
+      "answers": [
+        { "text": "Rohstoffe, Absatzmärkte und Prestige", "correct": true },
+        { "text": "Auswanderung, Religion und Klimaforschung", "correct": false },
+        { "text": "Nahrungsmangel, Seuchen und Platznot", "correct": false },
+        { "text": "Sprachpflege, Tourismus und Sport", "correct": false }
+      ],
+      "explanation": "Die Fabriken brauchten Rohstoffe, die Waren brauchten Käufer, und ein grosses Reich galt als Zeichen von Macht.",
+      "hint": "Zwei Gründe sind wirtschaftlich, einer betrifft das Ansehen.",
+      "learning_goal": "1.1", "source": "Zeitstrahl, Station «Kongo-Konferenz»"
+    },
+    {
+      "id": "q-017", "step": 6, "block": "B",
+      "question": "Weshalb verlaufen viele afrikanische Grenzen schnurgerade?",
+      "answers": [
+        { "text": "Europäer teilten das Land ohne Rücksicht auf die Völker auf", "correct": true },
+        { "text": "Afrikanische Könige einigten sich damals auf klare Linien", "correct": false },
+        { "text": "Die Grenzen folgen alten Handelswegen der Sahara", "correct": false },
+        { "text": "Flüsse und Gebirge verlaufen in Afrika meist gerade", "correct": false }
+      ],
+      "explanation": "Die Grenzen wurden am Verhandlungstisch gezogen. Verfeindete Völker kamen zusammen, zusammengehörige wurden getrennt.",
+      "hint": "Denk daran, wer die Karten gezeichnet hat.",
+      "learning_goal": "1.2", "source": "Zeitstrahl, Station «Kongo-Konferenz»"
+    },
+    {
+      "id": "q-018", "step": 6, "block": "B",
+      "question": "Warum war das Angreifen im Ersten Weltkrieg fast unmöglich geworden?",
+      "answers": [
+        { "text": "Die Verteidigungswaffen waren viel besser als die Angriffsmittel", "correct": true },
+        { "text": "Die Soldaten waren schlechter ausgebildet als früher", "correct": false },
+        { "text": "Die Generäle verboten Angriffe aus Menschlichkeit", "correct": false },
+        { "text": "Es fehlte auf beiden Seiten durchgehend an Munition", "correct": false }
+      ],
+      "explanation": "Maschinengewehre und Stacheldraht machten das Verteidigen einfach. Deshalb gruben sich beide Seiten ein.",
+      "hint": "Vergleiche die Technik zum Angreifen mit der zum Verteidigen.",
+      "learning_goal": "3.1", "source": "Vertiefung «Maschinengewehr und Grabenkrieg»"
+    },
+    {
+      "id": "q-019", "step": 7, "block": "B",
+      "question": "Warum zog sich Frankreich 1898 in Faschoda zurück?",
+      "answers": [
+        { "text": "Es wollte Grossbritannien nicht als Partner verlieren", "correct": true },
+        { "text": "Seine Truppen waren dort vollständig geschlagen worden", "correct": false },
+        { "text": "Der Ort lag weit ausserhalb der französischen Pläne", "correct": false },
+        { "text": "Der Völkerbund hatte den Rückzug offiziell angeordnet", "correct": false }
+      ],
+      "explanation": "Frankreich sah in Deutschland den gefährlicheren Gegner und verzichtete lieber auf ein Stück Afrika.",
+      "hint": "Welches Land wurde für Frankreich immer bedrohlicher?",
+      "learning_goal": "2.1", "source": "Zeitstrahl, Station «Faschoda-Zwischenfall»"
+    },
+    {
+      "id": "q-020", "step": 7, "block": "B",
+      "question": "Weshalb rückten Deutschlands Nachbarn nach 1890 enger zusammen?",
+      "answers": [
+        { "text": "Der deutsche Flottenbau bedrohte vor allem Grossbritannien", "correct": true },
+        { "text": "Deutschland hatte Frankreich offen den Krieg erklärt", "correct": false },
+        { "text": "Bismarck hatte alle bestehenden Bündnisse gekündigt", "correct": false },
+        { "text": "Deutschland verweigerte jeden Handel mit Europa", "correct": false }
+      ],
+      "explanation": "Wilhelm II. wollte Weltmacht werden und baute eine riesige Kriegsflotte. Das war eine Kampfansage an die Seemacht Grossbritannien.",
+      "hint": "Es geht um ein Wettrüsten zur See.",
+      "learning_goal": "2.1", "source": "Zeitstrahl, Station «Entente cordiale»"
+    },
+    {
+      "id": "q-021", "step": 7, "block": "B",
+      "question": "Warum traten die USA 1917 in den Krieg ein?",
+      "answers": [
+        { "text": "Deutsche U-Boote versenkten auch amerikanische Schiffe", "correct": true },
+        { "text": "Die USA wollten eigene Kolonien in Afrika erobern", "correct": false },
+        { "text": "Grossbritannien hatte amerikanische Häfen blockiert", "correct": false },
+        { "text": "Russland forderte als Verbündeter ihre Hilfe an", "correct": false }
+      ],
+      "explanation": "Nach dem Übergang zum uneingeschränkten U-Boot-Krieg 1917 traten die USA ein – eine Entscheidung mit gewaltigen Folgen.",
+      "hint": "Denk an den Krieg unter Wasser.",
+      "learning_goal": "3.2", "source": "Vertiefung «Krieg unter Wasser und in der Luft»"
+    },
+    {
+      "id": "q-022", "step": 8, "block": "B",
+      "question": "Welche Wirkung hatten die Bündnisse im Juli 1914?",
+      "answers": [
+        { "text": "Aus einem lokalen Konflikt wurde ein Krieg ganz Europas", "correct": true },
+        { "text": "Sie hielten die Grossmächte wie geplant vom Krieg ab", "correct": false },
+        { "text": "Sie verpflichteten alle Staaten zuerst zu Verhandlungen", "correct": false },
+        { "text": "Sie schlossen Russland vom Konflikt vollständig aus", "correct": false }
+      ],
+      "explanation": "Wie Dominosteine zogen die Bündnisse eine Macht nach der anderen hinein: Österreich, Russland, Deutschland, Frankreich, Grossbritannien.",
+      "hint": "Stell dir fallende Dominosteine vor.",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Kriegsausbruch»"
+    },
+    {
+      "id": "q-023", "step": 8, "block": "B",
+      "question": "Was bedeutete der «Blankoscheck» Wilhelms II. an Österreich-Ungarn?",
+      "answers": [
+        { "text": "Deutschland sicherte bedingungslose Unterstützung zu", "correct": true },
+        { "text": "Deutschland zahlte Österreich-Ungarn die Kriegsschulden", "correct": false },
+        { "text": "Österreich-Ungarn musste zuerst in Berlin anfragen", "correct": false },
+        { "text": "Deutschland versprach, strikt neutral zu bleiben", "correct": false }
+      ],
+      "explanation": "Mit der Zusage ohne Bedingungen ermutigt, stellte Österreich-Ungarn Serbien ein absichtlich unerfüllbares Ultimatum.",
+      "hint": "Ein Blankoscheck ist ein Versprechen ohne Bedingungen.",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Attentat von Sarajevo»"
+    },
+    {
+      "id": "q-024", "step": 8, "block": "B",
+      "question": "Warum arbeiteten ab 1915 so viele Frauen in den Fabriken?",
+      "answers": [
+        { "text": "Die Männer waren an der Front, Munition fehlte dringend", "correct": true },
+        { "text": "Die Regierungen wollten die Gleichberechtigung fördern", "correct": false },
+        { "text": "Die Löhne für Frauen waren höher als vor dem Krieg", "correct": false },
+        { "text": "Ein neues Gesetz schrieb die Frauenarbeit europaweit vor", "correct": false }
+      ],
+      "explanation": "Die Not zwang zum Umdenken: Frauen drehten Granaten, fuhren Strassenbahnen und pflegten Verwundete – schlechter bezahlt als Männer.",
+      "hint": "Es geschah aus Not, nicht aus Überzeugung.",
+      "learning_goal": "4.1", "source": "Vertiefung «Frauen im Ersten Weltkrieg»"
+    },
+    {
+      "id": "q-025", "step": 9, "block": "B",
+      "question": "Warum scheiterte der deutsche Plan eines kurzen Krieges im Westen?",
+      "answers": [
+        { "text": "Der Vormarsch blieb nach vier Wochen vor Paris stecken", "correct": true },
+        { "text": "Belgien verweigerte den Durchmarsch mit vollem Erfolg", "correct": false },
+        { "text": "Russland griff Berlin innerhalb einer Woche an", "correct": false },
+        { "text": "Die deutsche Armee hatte keine Gewehre mehr", "correct": false }
+      ],
+      "explanation": "Der Angriff durch das neutrale Belgien kam zunächst gut voran, blieb dann aber vor Paris liegen. Aus Wochen wurden vier Jahre.",
+      "hint": "Wie weit kam der Vormarsch – und wo hörte er auf?",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Kriegsausbruch»"
+    },
+    {
+      "id": "q-026", "step": 9, "block": "B",
+      "question": "Was war das Ziel der britischen Seeblockade?",
+      "answers": [
+        { "text": "Deutschland von Nahrung und Rohstoffen abzuschneiden", "correct": true },
+        { "text": "Die deutsche Hochseeflotte zur Schlacht zu zwingen", "correct": false },
+        { "text": "Den Handel der neutralen Schweiz zu kontrollieren", "correct": false },
+        { "text": "Die deutschen Kolonien in Afrika zu erobern", "correct": false }
+      ],
+      "explanation": "Kein Schiff mit Nahrung oder Rohstoffen sollte Deutschland erreichen. Die Folge war Hunger in den Städten, der «Steckrübenwinter».",
+      "hint": "Die Waffe war unsichtbar und traf vor allem die Bevölkerung.",
+      "learning_goal": "3.2", "source": "Vertiefung «Krieg unter Wasser und in der Luft»"
+    },
+    {
+      "id": "q-027", "step": 9, "block": "B",
+      "question": "Warum brachte der Gaseinsatz militärisch wenig?",
+      "answers": [
+        { "text": "Der Wind konnte drehen und Gasmasken schützten bald", "correct": true },
+        { "text": "Die Gasflaschen waren zu schwer zu transportieren", "correct": false },
+        { "text": "Das Haager Abkommen wurde streng überwacht", "correct": false },
+        { "text": "Das Gas wirkte nur bei starkem Regen zuverlässig", "correct": false }
+      ],
+      "explanation": "Militärisch blieb Gas fast wirkungslos, das Leiden war aber enorm: rund 90 000 Tote und über eine Million Verletzte.",
+      "hint": "Zwei Dinge machten die Waffe unzuverlässig: das Wetter und eine Schutzausrüstung.",
+      "learning_goal": "3.1", "source": "Vertiefung «Der Gaskrieg»"
+    },
+    {
+      "id": "q-028", "step": 10, "block": "B",
+      "question": "Welcher Fehler kostete die russische Februarrevolution 1917 ihren Erfolg?",
+      "answers": [
+        { "text": "Die neue Regierung setzte den verhassten Krieg fort", "correct": true },
+        { "text": "Der Zar wurde in seinem Amt wieder bestätigt", "correct": false },
+        { "text": "Die Bauern erhielten sofort das ganze Land", "correct": false },
+        { "text": "Lenin übernahm bereits im Februar die Macht", "correct": false }
+      ],
+      "explanation": "Weil die neue Regierung weiterkämpfte, putschten sich im Oktober die Bolschewiki mit dem Versprechen «Frieden, Land und Brot» an die Macht.",
+      "hint": "Was hatten die Menschen in Petrograd am meisten gehasst?",
+      "learning_goal": "4.1", "source": "Zeitstrahl, Station «Revolutionen in Russland»"
+    },
+    {
+      "id": "q-029", "step": 10, "block": "B",
+      "question": "Warum brach die deutsche Kriegsführung im Herbst 1918 zusammen?",
+      "answers": [
+        { "text": "Hunger, frische US-Truppen und der Matrosenaufstand", "correct": true },
+        { "text": "Russland eroberte Berlin im Oktober 1918", "correct": false },
+        { "text": "Der Völkerbund verhängte sehr harte Sanktionen", "correct": false },
+        { "text": "Die Armee hatte keine Offiziere mehr übrig", "correct": false }
+      ],
+      "explanation": "Die Blockade liess die Bevölkerung hungern, amerikanische Truppen und Panzer drückten die Front zurück, und in Kiel verweigerten Matrosen den Befehl.",
+      "hint": "Drei Entwicklungen trafen zusammen: Heimat, Front und Marine.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Waffenstillstand»"
+    },
+    {
+      "id": "q-030", "step": 10, "block": "B",
+      "question": "Welches Ziel hatten die Haager Friedenskonferenzen von 1899 und 1907?",
+      "answers": [
+        { "text": "Regeln schaffen, die auch im Krieg gelten", "correct": true },
+        { "text": "Alle Kolonien an ihre Völker zurückgeben", "correct": false },
+        { "text": "Eine gemeinsame europäische Armee aufbauen", "correct": false },
+        { "text": "Die Grenzen Afrikas endgültig festlegen", "correct": false }
+      ],
+      "explanation": "Nicht jede Waffe sollte erlaubt sein, Zivilisten sollten verschont werden. Zusätzlich entstand ein internationales Gericht in Den Haag.",
+      "hint": "Es ging nicht darum, Kriege ganz abzuschaffen.",
+      "learning_goal": "2.1", "source": "Zeitstrahl, Station «Haager Friedenskonferenzen»"
+    },
+    {
+      "id": "q-031", "step": 11, "block": "C",
+      "question": "Warum gilt der Sozialdarwinismus als Missbrauch von Darwins Lehre?",
+      "answers": [
+        { "text": "Darwin beschrieb Arten, nicht einen Kampf der Völker", "correct": true },
+        { "text": "Darwin hatte seine Theorie später selbst widerrufen", "correct": false },
+        { "text": "Darwin forschte ausschliesslich an Pflanzen", "correct": false },
+        { "text": "Darwin lehnte jede Form von Vererbung ab", "correct": false }
+      ],
+      "explanation": "Darwin erklärte die Anpassung von Tier- und Pflanzenarten. Die Übertragung auf Völker und «Rassen» war eine politische Verzerrung.",
+      "hint": "Worüber hat Darwin tatsächlich geforscht?",
+      "learning_goal": "1.3", "source": "Vertiefung «Sozialdarwinismus»"
+    },
+    {
+      "id": "q-032", "step": 11, "block": "C",
+      "question": "Weshalb bezeichnen viele Historiker das Vorgehen gegen die Herero als Völkermord?",
+      "answers": [
+        { "text": "Ziel war die Vernichtung eines ganzen Volkes", "correct": true },
+        { "text": "Es waren zuvor deutsche Siedler getötet worden", "correct": false },
+        { "text": "Der Aufstand dauerte mehrere Jahre lang", "correct": false },
+        { "text": "Es wurden erstmals Maschinengewehre eingesetzt", "correct": false }
+      ],
+      "explanation": "Die Herero wurden in die Wüste getrieben und Wasserstellen abgeriegelt. Rund 80 Prozent starben – Männer, Frauen und Kinder.",
+      "hint": "Entscheidend ist die Absicht, nicht die Vorgeschichte oder die Waffe.",
+      "learning_goal": "1.3", "source": "Zeitstrahl, Station «Herero-Aufstand»"
+    },
+    {
+      "id": "q-033", "step": 11, "block": "C",
+      "question": "Warum sieht man in Versailles eine Wurzel des Zweiten Weltkriegs?",
+      "answers": [
+        { "text": "Die empfundene Demütigung nutzten später extreme Parteien", "correct": true },
+        { "text": "Der Vertrag erlaubte Deutschland eine grosse Armee", "correct": false },
+        { "text": "Frankreich erhielt im Vertrag gar keine Gebiete", "correct": false },
+        { "text": "Der Vertrag wurde nie von Deutschland unterzeichnet", "correct": false }
+      ],
+      "explanation": "Viele Deutsche empfanden Versailles als «Schandvertrag». Dieses Gefühl nutzten die Nationalsozialisten für ihre Propaganda.",
+      "hint": "Nicht der Inhalt allein wirkte, sondern das Gefühl im Volk.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Versailles»"
+    },
+    {
+      "id": "q-034", "step": 12, "block": "C",
+      "question": "Wie unterscheiden sich Clark und Ullrich in der Frage der Kriegsschuld?",
+      "answers": [
+        { "text": "Clark sieht alle Mächte schuldig, Ullrich vor allem Deutschland", "correct": true },
+        { "text": "Clark beschuldigt Serbien, Ullrich Grossbritannien", "correct": false },
+        { "text": "Beide halten Österreich-Ungarn für allein verantwortlich", "correct": false },
+        { "text": "Clark hält Russland schuldig, Ullrich Frankreich", "correct": false }
+      ],
+      "explanation": "Clark spricht von «Schlafwandlern», die gemeinsam hineinstolperten. Ullrich hält dagegen, Deutschland habe eine friedliche Lösung verhindert.",
+      "hint": "Einer verteilt die Schuld breit, der andere konzentriert sie.",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Attentat von Sarajevo»"
+    },
+    {
+      "id": "q-035", "step": 12, "block": "C",
+      "question": "Warum war Gandhis Salzmarsch von 1930 so wirkungsvoll?",
+      "answers": [
+        { "text": "Er brach ein ungerechtes Gesetz ohne jede Gewalt", "correct": true },
+        { "text": "Er zerstörte die britischen Salzlager in Indien", "correct": false },
+        { "text": "Er bewaffnete Tausende Bauern für den Aufstand", "correct": false },
+        { "text": "Er zwang die Briten zu einem Handelsvertrag", "correct": false }
+      ],
+      "explanation": "Gandhi gewann Salz aus Meerwasser und verletzte damit das britische Salzmonopol. Die Bilder des friedlichen Widerstands gingen um die Welt.",
+      "hint": "Die Wirkung lag in der Art des Protests, nicht im Schaden.",
+      "learning_goal": "4.1", "source": "Vertiefung «Gandhi»"
+    },
+    {
+      "id": "q-036", "step": 12, "block": "C",
+      "question": "Warum war Faschoda trotz des friedlichen Endes weltgeschichtlich wichtig?",
+      "answers": [
+        { "text": "Aus alten Rivalen wurden Bündnispartner gegen Deutschland", "correct": true },
+        { "text": "Der Sudan wurde dadurch ein unabhängiger Staat", "correct": false },
+        { "text": "Grossbritannien verzichtete danach ganz auf Afrika", "correct": false },
+        { "text": "Es war der erste grosse Erfolg des Völkerbunds", "correct": false }
+      ],
+      "explanation": "Sechs Jahre nach dem Beinahe-Krieg schlossen Frankreich und Grossbritannien die Entente cordiale – entscheidend für 1914.",
+      "hint": "Schau, welches Bündnis sechs Jahre später entstand.",
+      "learning_goal": "2.1", "source": "Zeitstrahl, Station «Faschoda-Zwischenfall»"
+    },
+    {
+      "id": "q-037", "step": 13, "block": "C",
+      "question": "Auf Zugwaggons stand 1914 mit Kreide «Ausflug nach Paris». Was belegt das?",
+      "answers": [
+        { "text": "Viele rechneten mit einem kurzen, siegreichen Krieg", "correct": true },
+        { "text": "Die Soldaten fuhren tatsächlich in die Ferien", "correct": false },
+        { "text": "Die Armeeführung hielt den Krieg für verloren", "correct": false },
+        { "text": "Paris war von Deutschland bereits erobert", "correct": false }
+      ],
+      "explanation": "Die Aufschrift zeigt die Siegesgewissheit vom August 1914. Man hoffte, «Weihnachten wieder zu Hause» zu sein.",
+      "hint": "Frage dich, welche Stimmung diese Aufschrift verrät.",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Kriegsausbruch»"
+    },
+    {
+      "id": "q-038", "step": 13, "block": "C",
+      "question": "Welche Aussage über den Chemiker Fritz Haber lässt sich belegen?",
+      "answers": [
+        { "text": "Dieselbe Forschung konnte Menschen retten und vernichten", "correct": true },
+        { "text": "Er lehnte den Einsatz von Gas im Krieg stets ab", "correct": false },
+        { "text": "Er erhielt den Nobelpreis für den Gaskrieg", "correct": false },
+        { "text": "Seine Erfindungen blieben ohne praktische Wirkung", "correct": false }
+      ],
+      "explanation": "Haber gilt als «Vater des Gaskriegs» und erfand zugleich ein Düngeverfahren, das bis heute Milliarden Menschen ernährt.",
+      "hint": "Denk an den Dünger und an das Gas.",
+      "learning_goal": "3.1", "source": "Vertiefung «Der Gaskrieg»"
+    },
+    {
+      "id": "q-039", "step": 13, "block": "C",
+      "question": "Warum vergiftete die Dolchstosslegende die junge deutsche Demokratie?",
+      "answers": [
+        { "text": "Sie machte Politiker statt der Armeeführung verantwortlich", "correct": true },
+        { "text": "Sie bewies, dass die Armee unbesiegt geblieben war", "correct": false },
+        { "text": "Sie verbot der neuen Republik eine eigene Armee", "correct": false },
+        { "text": "Sie wurde vom Völkerbund offiziell bestätigt", "correct": false }
+      ],
+      "explanation": "Die Generäle hatten zivile Politiker unterschreiben lassen und behaupteten danach, die Armee sei «von hinten erdolcht» worden.",
+      "hint": "Wer unterschrieb den Waffenstillstand – und wer hielt sich bewusst heraus?",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Waffenstillstand»"
+    },
+    {
+      "id": "q-040", "step": 14, "block": "C",
+      "question": "Weshalb traf die britische Seeblockade besonders die Zivilbevölkerung?",
+      "answers": [
+        { "text": "Ohne Einfuhren hungerten die Menschen in den Städten", "correct": true },
+        { "text": "Die Blockade beschoss die deutschen Hafenstädte", "correct": false },
+        { "text": "Sie zwang Zivilisten zum Dienst in der Marine", "correct": false },
+        { "text": "Sie unterbrach alle Telefonverbindungen ins Ausland", "correct": false }
+      ],
+      "explanation": "Die Blockade stoppte Nahrung und Rohstoffe. Der Hunger wurde als «Steckrübenwinter» bekannt und schwächte die Heimatfront entscheidend.",
+      "hint": "Die Waffe war nicht die Kanone, sondern der leere Teller.",
+      "learning_goal": "3.2", "source": "Vertiefung «Krieg unter Wasser und in der Luft»"
+    },
+    {
+      "id": "q-041", "step": 14, "block": "C",
+      "question": "Wie verschärfte der Kolonialhandel die Armut in Indien?",
+      "answers": [
+        { "text": "Baumwolle ging nach England, Stoff kam teuer zurück", "correct": true },
+        { "text": "Die Briten verboten jeden Anbau von Baumwolle", "correct": false },
+        { "text": "Indien musste englische Eisenbahnen selber bezahlen", "correct": false },
+        { "text": "Indische Händler durften nur noch Salz verkaufen", "correct": false }
+      ],
+      "explanation": "Die einheimische Weberei ging an diesem Handel zugrunde, Hungersnöte häuften sich. Eisenbahnen und Häfen dienten vor allem dem britischen Profit.",
+      "hint": "Verfolge den Weg der Baumwolle und den Weg des fertigen Stoffs.",
+      "learning_goal": "1.1", "source": "Vertiefung «Gandhi»"
+    },
+    {
+      "id": "q-042", "step": 14, "block": "C",
+      "question": "Warum kam ab 1917 wieder Bewegung in den Stellungskrieg?",
+      "answers": [
+        { "text": "Die Alliierten setzten Hunderte Panzer gleichzeitig ein", "correct": true },
+        { "text": "Beide Seiten gaben die Schützengräben freiwillig auf", "correct": false },
+        { "text": "Das Maschinengewehr wurde international verboten", "correct": false },
+        { "text": "Deutschland baute über 6000 eigene Panzer", "correct": false }
+      ],
+      "explanation": "Der erste Einsatz 1916 an der Somme war holprig. Erst der Masseneinsatz ab 1917/18 wirkte – Deutschland baute nur etwa 20 eigene Panzer.",
+      "hint": "Nicht die Erfindung selbst wirkte, sondern die Menge.",
+      "learning_goal": "3.1", "source": "Vertiefung «Die Entwicklung des Panzers»"
+    },
+    {
+      "id": "q-043", "step": 15, "block": "C",
+      "question": "Welches begründete Urteil über den Völkerbund ist zutreffend?",
+      "answers": [
+        { "text": "Er blieb schwach, weil wichtige Staaten fehlten", "correct": true },
+        { "text": "Er verhinderte alle Konflikte bis ins Jahr 1939", "correct": false },
+        { "text": "Er besass eine eigene starke Armee", "correct": false },
+        { "text": "Er wurde von Deutschland allein getragen", "correct": false }
+      ],
+      "explanation": "Der Völkerbund war die erste Weltorganisation, blieb aber kraftlos – unter anderem, weil die USA ihm nie beitraten.",
+      "hint": "Überlege, welche Grossmacht trotz Mitwirkung am Vertrag nie Mitglied wurde.",
+      "learning_goal": "3.2", "source": "Zeitstrahl, Station «Versailles / Völkerbund»"
+    },
+    {
+      "id": "q-044", "step": 15, "block": "C",
+      "question": "Welcher Widerspruch kennzeichnet Stalins Industrialisierung?",
+      "answers": [
+        { "text": "Er verkaufte Getreide, während Millionen verhungerten", "correct": true },
+        { "text": "Er baute Fabriken, verbot aber jede Maschine", "correct": false },
+        { "text": "Er teilte das Land gleichmässig an alle Bauern auf", "correct": false },
+        { "text": "Er liess andere Parteien frei mitregieren", "correct": false }
+      ],
+      "explanation": "Die Idee versprach Gleichheit, die Wirklichkeit brachte eine Machtelite, Gulags und Hunger. Stalin brauchte das Geld für Maschinen.",
+      "hint": "Vergleiche das Versprechen der Idee mit dem Alltag der Menschen.",
+      "learning_goal": "4.1", "source": "Zeitstrahl, Station «Gründung der Sowjetunion»"
+    },
+    {
+      "id": "q-045", "step": 15, "block": "C",
+      "question": "Was zeigt der Vergleich von Feldpostbriefen aus August 1914 und 1915?",
+      "answers": [
+        { "text": "Die Kriegsbegeisterung verschwand innerhalb weniger Monate", "correct": true },
+        { "text": "Die Soldaten wurden mit der Zeit immer siegesgewisser", "correct": false },
+        { "text": "Die Briefe wurden von der Zensur alle gleich geschrieben", "correct": false },
+        { "text": "Die Soldaten berichteten kaum je vom Alltag", "correct": false }
+      ],
+      "explanation": "Dieselben Soldaten schrieben zuerst von einem «Ausflug nach Paris», wenige Monate später von Erschöpfung, Angst und Heimweh.",
+      "hint": "Achte darauf, dass es dieselben Schreiber sind.",
+      "learning_goal": "2.2", "source": "Zeitstrahl, Station «Kriegsausbruch»"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Wissensleiter – Beamer</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  body { overflow: hidden; }
+  .buehne { height: 100vh; display: flex; flex-direction: column; padding: 2vh 2.5vw; }
+  .kopf { display: flex; align-items: center; gap: 1.5rem; }
+  .kopf .marke { font-size: clamp(16px, 1.6vw, 26px); }
+  .kopf .titel { font-size: clamp(14px, 1.3vw, 22px); color: var(--grau); }
+  .inhalt { flex: 1 1 auto; display: flex; gap: 3vw; align-items: stretch; min-height: 0; margin-top: 2vh; }
+
+  /* Lobby */
+  .qr-spalte { flex: 0 0 38%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; }
+  .qr-spalte img { width: min(32vw, 46vh); height: auto; background: #fff; padding: 1.2vh; border-radius: 12px; }
+  .code {
+    font-size: clamp(40px, 7vw, 120px); font-weight: 800; letter-spacing: 0.12em;
+    color: var(--gold); line-height: 1;
+  }
+  .code-label { font-size: clamp(14px, 1.4vw, 24px); color: var(--grau); letter-spacing: 0.1em; text-transform: uppercase; }
+  .url { font-size: clamp(14px, 1.5vw, 26px); color: var(--weiss); }
+  .namen-spalte { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .namen {
+    flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 0.8vh 1vw; align-content: flex-start;
+    overflow: hidden; margin-top: 1vh;
+  }
+  .namen span {
+    font-size: clamp(18px, 1.9vw, 34px); padding: 0.25em 0.8em; border-radius: 999px;
+    background: rgba(232,185,35,0.14); border: 1px solid rgba(232,185,35,0.45); color: var(--weiss);
+  }
+  .zaehler { font-size: clamp(22px, 2.4vw, 42px); font-weight: 800; color: var(--gold); }
+
+  /* Leiter */
+  .leiter-gross { flex: 1 1 auto; display: flex; flex-direction: column-reverse; gap: 0.5vh; min-height: 0; }
+  .lstufe {
+    display: flex; align-items: center; gap: 1.2vw; padding: 0.35vh 1.2vw; border-radius: 8px;
+    background: rgba(21, 32, 99, 0.5); flex: 1 1 0; min-height: 0;
+    font-size: clamp(16px, 1.8vw, 30px); color: var(--grau);
+  }
+  .lstufe.sicher { border: 2px solid var(--gold); color: var(--gold); background: rgba(232,185,35,0.1); }
+  .lstufe .nr { flex: 0 0 2.2em; text-align: right; font-weight: 800; color: var(--weiss); }
+  .lstufe.sicher .nr { color: var(--gold); }
+  .lstufe .pkt { flex: 0 0 5em; font-variant-numeric: tabular-nums; }
+  .marker-feld { flex: 1 1 auto; display: flex; gap: 0.5vw; align-items: center; flex-wrap: wrap; }
+  .marker {
+    width: clamp(12px, 1.3vw, 22px); height: clamp(12px, 1.3vw, 22px); border-radius: 50%;
+    background: linear-gradient(180deg, #ffd34d, var(--gold)); box-shadow: 0 0 10px rgba(232,185,35,0.6);
+  }
+  .lstufe .anzahl { flex: 0 0 auto; font-weight: 800; color: var(--weiss); min-width: 2em; text-align: right; }
+  .seite { flex: 0 0 24%; display: flex; flex-direction: column; gap: 1.5vh; }
+  .block-legende { font-size: clamp(13px, 1.2vw, 20px); }
+  .schwerste { font-size: clamp(14px, 1.3vw, 22px); }
+  .fuss { display: flex; align-items: center; gap: 1rem; margin-top: 1.5vh; font-size: clamp(12px, 1.1vw, 18px); color: var(--grau); }
+  .anmelden { max-width: 420px; margin: 12vh auto; }
+  .spielwahl { max-width: 680px; margin: 8vh auto; }
+</style>
+</head>
+<body>
+<div class="buehne" id="buehne"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="../shared/api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Wissensleiter – Lehrerbereich</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  .huelle { max-width: 1180px; margin: 0 auto; padding: 1rem 1.2rem 4rem; }
+  .kopfzeile { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.8rem; border-bottom: 1px solid #2b3780; }
+  .kopfzeile .marke { font-size: 1rem; }
+  nav.reiter { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 1rem 0 1.2rem; }
+  nav.reiter button {
+    min-height: 42px; padding: 0.5em 1.1em; border: 1px solid #39459c; border-radius: 10px 10px 0 0;
+    background: rgba(13,21,69,0.6); color: var(--grau); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  nav.reiter button[aria-selected="true"] { background: var(--gold); color: #1a1200; border-color: var(--gold); }
+  nav.reiter button:focus-visible { outline: 3px solid var(--weiss); outline-offset: 2px; }
+  .zwei { display: grid; grid-template-columns: 320px 1fr; gap: 1.2rem; align-items: start; }
+  @media (max-width: 860px) { .zwei { grid-template-columns: 1fr; } }
+  .liste { display: flex; flex-direction: column; gap: 0.5rem; }
+  .liste-eintrag {
+    display: flex; flex-direction: column; gap: 0.2rem; text-align: left; padding: 0.6em 0.8em;
+    border: 1px solid #39459c; border-radius: 10px; background: rgba(13,21,69,0.6);
+    color: var(--weiss); font: inherit; cursor: pointer;
+  }
+  .liste-eintrag[aria-current="true"] { border-color: var(--gold); background: rgba(232,185,35,0.12); }
+  .liste-eintrag small { color: var(--grau); }
+  .frage-karte { border: 1px solid #2b3780; border-radius: 12px; padding: 0.8rem 0.9rem; background: rgba(10,17,56,0.6); margin-bottom: 0.6rem; }
+  .frage-karte.offen { border-color: var(--gold); }
+  .frage-kopf { display: flex; gap: 0.6rem; align-items: center; cursor: pointer; }
+  .stufen-marke { flex: 0 0 auto; font-weight: 800; color: var(--gold); min-width: 4.4em; }
+  .antwort-zeile { display: grid; grid-template-columns: 24px 1fr; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
+  .gruppen-kopf { margin: 1.1rem 0 0.5rem; color: var(--gold); font-weight: 800; letter-spacing: 0.06em; }
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; }
+  .kachel { background: rgba(13,21,69,0.7); border: 1px solid #2b3780; border-radius: 12px; padding: 0.8rem; }
+  .kachel .zahl-gross { font-size: 1.9rem; font-weight: 800; color: var(--gold); line-height: 1.1; }
+  .balken-zeile { display: flex; align-items: center; gap: 0.5rem; }
+  .balken-huelle { flex: 1 1 auto; height: 10px; background: #1b2566; border-radius: 999px; overflow: hidden; }
+  .balken-fuell { height: 100%; border-radius: 999px; }
+  .mini-leiter { display: flex; gap: 2px; align-items: flex-end; height: 22px; }
+  .mini-leiter span { width: 6px; background: #2b3780; border-radius: 1px; }
+  .mini-leiter span.voll { background: var(--gold); }
+  details.block { border: 1px solid #2b3780; border-radius: 12px; padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: rgba(10,17,56,0.5); }
+  details.block > summary { cursor: pointer; font-weight: 700; color: var(--gold); }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; }
+  @media print {
+    body { background: #fff; color: #000; }
+    nav.reiter, .kopfzeile, .nicht-drucken { display: none !important; }
+    .karte { border: 1px solid #999; background: #fff; color: #000; }
+    th { color: #000; }
+  }
+</style>
+</head>
+<body>
+<div class="huelle">
+  <div class="kopfzeile">
+    <span class="marke">Die Wissensleiter</span>
+    <span class="hinweis" id="kopfInfo"></span>
+    <span class="rechts zeile nicht-drucken">
+      <button class="knopf klein still" id="abmelden" type="button" hidden>Abmelden</button>
+    </span>
+  </div>
+  <nav class="reiter" role="tablist" id="reiter" hidden></nav>
+  <main id="buehne"></main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="../shared/api.js"></script>
+<script src="saetze.js"></script>
+<script src="unterlagen.js"></script>
+<script src="spiel.js"></script>
+<script src="resultate.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
