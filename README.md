@@ -36,6 +36,33 @@ wird – und dann ausschliesslich Unterrichtsstoff, nie Schülerdaten.
    ANTHROPIC_MODEL=claude-sonnet-5-5
    ```
 
+## 1b. Auf einen zweiten Laptop holen
+
+Der Code liegt auf GitHub: <https://github.com/Coxer1337/Wissensleiter>
+
+Auf dem anderen Laptop Node.js installieren (siehe oben), dann im Ordner, in dem das
+Projekt liegen soll:
+
+```
+git clone https://github.com/Coxer1337/Wissensleiter.git wissensleiter
+cd wissensleiter
+npm install
+```
+
+Ohne Git geht es auch: auf GitHub **Code → Download ZIP**, entpacken, und im entpackten
+Ordner einmal `npm install` ausführen (oder gleich «Wissensleiter starten.cmd»
+doppelklicken – der Starter installiert fehlende Pakete selbst).
+
+Zwei Dinge sind bewusst **nicht** im Repo, weil sie auf den einzelnen Laptop gehören:
+
+- **`.env`** mit deinem Passwort. Der Starter legt beim ersten Mal eine Kopie von
+  `.env.example` an – darin steht als Passwort `lehrer`. **Vor dem Unterricht ändern.**
+- **`data/wissensleiter.db`** mit Namen und Resultaten. Die Datenbank entsteht beim
+  ersten Start neu, der Beispiel-Fragensatz mit 45 Fragen wird automatisch geladen.
+
+Eigene Fragensätze nimmst du am einfachsten über «Als JSON exportieren» im Fragen-Editor
+mit und importierst sie auf dem anderen Laptop wieder.
+
 ## 2. Starten
 
 Im Datei-Explorer doppelklicken auf:
