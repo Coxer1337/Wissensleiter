@@ -53,6 +53,17 @@ Ohne Git geht es auch: auf GitHub **Code → Download ZIP**, entpacken, und im e
 Ordner einmal `npm install` ausführen (oder gleich «Wissensleiter starten.cmd»
 doppelklicken – der Starter installiert fehlende Pakete selbst).
 
+**Auf einem Mac** heisst der Starter «Wissensleiter starten.command». Er muss nach dem
+Klonen oder Entpacken einmalig ausführbar gemacht werden, sonst passiert beim Doppelklick
+nichts:
+
+```
+chmod +x "Wissensleiter starten.command"
+```
+
+Beim allerersten Doppelklick blockiert macOS heruntergeladene Skripte: einmal
+Rechtsklick → Öffnen, danach genügt der Doppelklick.
+
 Zwei Dinge sind bewusst **nicht** im Repo, weil sie auf den einzelnen Laptop gehören:
 
 - **`.env`** mit deinem Passwort. Der Starter legt beim ersten Mal eine Kopie von
