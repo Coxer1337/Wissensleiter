@@ -43,28 +43,49 @@ const upload = multer({
  */
 function bereichFuer(req) {
   const teile = req.path.split('/').filter(Boolean);
+  const kopf = teile[0] ?? '';
   const o = {};
-  if (teile[0] === 'spiele' && teile[1]) o.gameId = Number(teile[1]);
-  if (teile[0] === 'spiel' && teile[1]) o.code = teile[1];
-  if (teile[0] === 'saetze' && teile[1]) o.setId = Number(teile[1]);
-  if (teile[0] === 'beitreten') o.code = req.body?.code;
-  if (teile[0] === 'handy') o.token = req.body?.token;
-  if (teile[0] === 'saetze' && !teile[1]) o.uebersicht = true;
-  if (teile[0] === 'spiele' && !teile[1]) {
+
+  // Ein bestimmtes Spiel, ein bestimmter Fragensatz, ein Spielcode, ein Handy
+  if (kopf === 'spiele' && teile[1]) o.gameId = Number(teile[1]);
+  if (kopf === 'spiel' && teile[1]) o.code = teile[1];
+  if (kopf === 'saetze' && teile[1]) o.setId = Number(teile[1]);
+  if (kopf === 'beitreten') o.code = req.body?.code;
+  if (kopf === 'handy') o.token = req.body?.token;
+
+  // Listen
+  if (kopf === 'saetze' && !teile[1]) o.uebersicht = true;
+  if (kopf === 'spiele' && !teile[1]) {
     o.uebersicht = true;
     // Ein neues Spiel braucht die Fragen seines Satzes - der steht nur im Rumpf.
     if (req.body?.setId) o.setId = Number(req.body.setId);
   }
-  if (teile[0] === 'daten' || teile[0] === 'unterlagen' || teile[0] === 'generieren' || teile[0] === 'prompt') {
+
+  // Alles rund um Unterlagen und Fragengenerierung braucht die Dokumente.
+  if (['dokumente', 'upload', 'generieren', 'prompt', 'frage-neu', 'importieren'].includes(kopf)) {
     o.uebersicht = true;
     o.dokumente = true;
   }
+
+  // Loeschen raeumt quer durch alles auf.
+  if (kopf === 'daten-loeschen') {
+    o.uebersicht = true;
+    o.dokumente = true;
+  }
+
   // Auswertungen brauchen jede einzelne Antwort.
   if (req.path.includes('/resultate') || req.path.includes('/auswertung')
       || req.path.includes('/protokoll') || req.path.includes('/dashboard')) {
     o.antworten = true;
   }
-  if (!Object.keys(o).length) o.uebersicht = true;
+
+  // Sicherheitsnetz: Eine Route, die hier niemand eingetragen hat, bekommt
+  // lieber zu viel als zu wenig. Sonst bricht sie mit «Bereich nicht geladen»
+  // ab - genau das ist auf Vercel schon einmal passiert.
+  if (!Object.keys(o).length) {
+    o.uebersicht = true;
+    o.dokumente = true;
+  }
   return o;
 }
 
@@ -378,7 +399,7 @@ export function createApi({ port }) {
     res.json({ set: result.data, warnungen: result.warnings });
   }));
 
-  api.post('/frage-neu', wrap(async (req, res) => {
+  api.post('/frage-neu', nurLokal, wrap(async (req, res) => {
     if (!generate.hasApiKey()) return fail(res, 400, 'Dafür braucht es einen ANTHROPIC_API_KEY in .env.');
     const { chunks, goals } = collectChunks(req.body?.dokumentIds);
     const frage = req.body?.frage;
@@ -535,6 +556,15 @@ export function createApi({ port }) {
     db.deleteAllGameData();
     res.json({ ok: true, umfang: 'spieldaten' });
   }));
+
+  // Letzte Auffanglinie: Ohne das antwortet Express mit einer HTML-Seite
+  // «Internal Server Error». Die Oberflaeche erwartet aber JSON und zeigt
+  // sonst den rohen HTML-Text an.
+  api.use((err, _req, res, _next) => {
+    console.error('Unbehandelter Fehler in der API:', err);
+    if (res.headersSent) return;
+    res.status(500).json({ fehler: 'Unerwarteter Fehler im Server.', detail: String(err?.message ?? err) });
+  });
 
   return api;
 }
