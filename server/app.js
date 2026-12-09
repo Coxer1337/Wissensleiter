@@ -17,6 +17,32 @@ import * as db from './db.js';
 import { createApi } from './routes/api.js';
 import { validateSet } from './schema.js';
 
+let vorbereitet = null;
+
+/**
+ * Datenbank startklar machen: Tabellen anlegen und - falls noch leer - den
+ * Beispielsatz laden. Auf SQLite sind die ersten Schritte wirkungslose
+ * Platzhalter, auf Postgres sind sie noetig. Laeuft nur einmal pro Programm.
+ */
+export function vorbereiten() {
+  if (!vorbereitet) {
+    vorbereitet = (async () => {
+      await db.schemaSicherstellen();
+      await db.laden({ uebersicht: true });
+      const neu = seedBeispiel();
+      if (neu) {
+        await db.sichern();
+        console.log(`Beispiel-Fragensatz geladen: ${neu.title}`);
+      }
+      return neu;
+    })().catch((err) => {
+      vorbereitet = null;        // beim naechsten Aufruf noch einmal versuchen
+      throw err;
+    });
+  }
+  return vorbereitet;
+}
+
 /**
  * Beim ersten Start den Beispiel-Fragensatz laden, damit man sofort spielen kann.
  * Gibt es schon Fragensätze, passiert nichts.

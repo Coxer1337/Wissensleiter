@@ -375,6 +375,20 @@ Code aus.
 Die Tabellen legt die Wissensleiter beim ersten Aufruf selbst an. Du musst in
 der Datenbank nichts von Hand einrichten.
 
+**Bereits erledigt:** Das Neon-Projekt ist angelegt und mit diesem Ordner verknüpft
+(`neon init`). Dabei sind entstanden:
+
+- `neon.ts` – Neons Einstellungsdatei, gehört ins Repo
+- `.neon` – merkt sich, welches Projekt verknüpft ist (nicht im Repo)
+- In der `.env` die Zeilen `DATABASE_URL` und `DATABASE_URL_UNPOOLED`
+
+**Die Zeile `DATABASE_URL` ist in der `.env` bewusst mit `#` abgeschaltet.**
+Sonst würde auch die lokale Wissensleiter die Datenbank im Internet benutzen –
+und im Schulzimmer ohne WLAN liefe gar nichts mehr. Zum Ausprobieren des
+Internet-Betriebs das `#` entfernen, danach wieder setzen.
+
+Für Vercel brauchst du den Wert aus der `DATABASE_URL`-Zeile deiner `.env`.
+
 ### Schritt 2: Auf Vercel veröffentlichen
 
 1. Auf <https://vercel.com> mit dem GitHub-Konto anmelden.
