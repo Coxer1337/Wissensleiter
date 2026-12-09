@@ -136,3 +136,119 @@ Ohne diese Regel wurde die Jahreszahl «1914» aus einer Zeittabelle als Lernzie
 Nach der Generierung landet man immer im Editor und muss «Fragensatz speichern» drücken. Eine
 KI-generierte Prüfung ungesehen einzusetzen, wäre fachlich nicht vertretbar – unabhängig
 davon, wie gut die Fragen aussehen.
+
+## Modus «Herausforderer»
+
+**26. Der Server gibt den Takt vor, das Handy zeigt nur an.**
+Im Modus «Herausforderer» hat nicht mehr jede Person einen eigenen Spielstand, sondern das
+Spiel hat einen Zustand: Phase, Stufe, laufende Frage, Frist. Dieser Zustand liegt in der
+Datenbank (`games.round_state`) und wird bei jeder Änderung an alle Handys, den Beamer und das
+Dashboard geschickt. Die Handys haben keine eigene Uhr und keine eigene Frageauswahl mehr.
+Nur so sehen alle garantiert dasselbe – auch wer zwischendurch die Verbindung verliert.
+
+**27. Die Phasenabfolge ist ein eigener, reiner Zustandsautomat (`server/arena.js`).**
+Die Regeln (Phasenwechsel, Auflösen einer Runde, Ausscheiden, Finale) stehen als reine
+Funktionen ohne Datenbank und ohne Timer in `arena.js` und sind vollständig mit Unit-Tests
+abgedeckt. Die Timer, die Datenbank und das Verteilen an die Räume liegen in
+`server/arenaloop.js`. Das ist dieselbe Trennung wie `game.js` / `engine.js`.
+
+**28. Die Frage und die Spannungspause laufen auch bei Tempo «Manuell» automatisch weiter.**
+Gefordert war ein Knopf «Weiter» für jede Phase. Zwei Phasen sind davon ausgenommen: Die Frage
+endet immer, wenn die Zeit abgelaufen ist oder alle eingeloggt haben – sonst könnte die
+Lehrperson einzelnen Lernenden mehr Zeit geben. Und die Spannungspause nach dem Einloggen
+dauert immer 2,5 Sekunden, weil sie genau dafür da ist. Alle übrigen Phasen (Auftritt,
+Lichtshow, Auflösung, nächste Runde) warten im Modus «Manuell» auf den Knopf.
+
+**29. In der Arena stehen die Namen auf dem Beamer – anders als in den anderen Modi.**
+Entscheid 18 («keine Namen auf dem Beamer») gilt für die Lernstand-Modi: dort wäre es eine
+öffentliche Rangliste in einer Prüfungssituation. Der Herausforderer ist ein Spiel ohne Note,
+und die Lichtshow funktioniert nur, wenn man sieht, wer im grünen Licht steht. Während der
+laufenden Frage zeigt der Beamer aber auch hier nur die Zahl der Eingeloggten und keine
+Verteilung, damit niemand abschaut.
+
+**30. Ein Avatar darf im Spiel nur einmal vorkommen.**
+Sonst stehen zwei «🦊» nebeneinander und die Auflösung ist nicht mehr lesbar. Bereits gewählte
+Emojis werden ausgegraut; wählen zwei Personen gleichzeitig dasselbe, gewinnt die erste und die
+zweite bekommt eine Meldung. Die Büstenfarbe ist frei und darf sich wiederholen.
+
+**31. Ausgeschiedene behalten die Punkte ihrer letzten bestandenen Stufe, ohne Sicherheitsstufen.**
+Im Herausforderer gibt es keinen Rückfall auf Stufe 5 oder 10: wer auf Stufe 9 ausscheidet, hat
+76 Punkte (Stufe 8). Die Sicherheitsstufen gehören zur Notenlogik des Lernstands. Darum ist
+«Note berechnen» hier standardmässig aus, mit dem geforderten Hinweis daneben.
+
+**32. Reicht der Fragenvorrat nicht für 15 Stufen, endet das Spiel früher.**
+Der Server legt beim Start die 15 Fragen fest. Fehlt für eine Stufe eine Frage, wird das Spiel
+nach der letzten vorhandenen Stufe mit dem Finale beendet – statt mit einer Frage der falschen
+Stufe weiterzumachen. Im Lernstand wird ausgewichen (Entscheid 16), dort spielt jede Person
+alleine; hier würden alle gemeinsam eine zu leichte Frage sehen.
+
+**33. Die 15 Spielfragen sind für das Training gesperrt, solange das Spiel läuft.**
+Wer ausgeschieden ist und weiterübt, bekommt garantiert keine Frage, die in der Arena noch
+kommt. Die Sperre fällt, sobald das Spiel beendet ist.
+
+## Training ohne Ende
+
+**34. Eine Serie sind 15 Stufen, und gezählt wird der erste Versuch.**
+Im Training kostet eine falsche Antwort kein Herz, es kommt eine Ersatzfrage derselben Stufe
+(Entscheid 9). Damit wären am Schluss immer «15 von 15» richtig. Die Zusammenfassung zählt
+darum, wie viele der 15 Stufen beim ersten Versuch sassen: «Serie 2 geschafft: 12 von 15 beim
+ersten Versuch». Die Sitzungsstatistik («47 von 60») zählt gleich.
+
+**35. Die neue Serie startet nach dem Countdown von selbst.**
+Fünf Sekunden Zusammenfassung, dann läuft es weiter; der Knopf «Nächste Serie» überspringt die
+Wartezeit. Niemand muss auf dem Handy etwas tun, um weiterzuüben – das war der Zweck der
+Erweiterung.
+
+**36. Trainingsresultate werden pro Serie gespeichert und nie in eine Note umgerechnet.**
+Sie liegen im Spielstand der Person (`seriesLog`) und erscheinen in der Auswertung als
+«Training». `countsForGrade` bleibt im Training `false`.
+
+## Betrieb im Internet (Vercel)
+
+**37. Eine Weiche statt zweier Programme.**
+`server/db.js` wählt beim Start zwischen SQLite und Postgres, je nachdem ob
+`DATABASE_URL` gesetzt ist. Der Spielkern (`game.js`, `grading.js`, `arena.js`,
+`series.js`, `engine.js`, `arenaloop.js`) bleibt unverändert und weiss von
+nichts. So kann der Internet-Betrieb den Unterricht nicht kaputt machen.
+
+**38. Postgres mit «laden – rechnen – sichern» statt asynchronem Umbau.**
+Der Spielkern ruft die Datenbank synchron auf, Postgres antwortet aber übers
+Netz. Statt 1500 Zeilen auf `await` umzuschreiben, lädt `db-postgres.js` vor der
+Anfrage die nötigen Zeilen in den Speicher und schreibt danach zurück.
+Geschrieben wird **zeilenweise**, nie der ganze Datenbestand – sonst würden sich
+zwei Lernende, die gleichzeitig antworten, gegenseitig überschreiben.
+
+**39. Fehlt ein Bereich, knallt es laut.**
+Liest die Logik eine Tabelle, die für diese Anfrage nicht geladen wurde, wirft
+`db-postgres.js` einen Fehler, statt stillschweigend leer zu liefern. Ein
+fehlender Bereich fällt so sofort auf – beim Bauen hat das prompt eine echte
+Lücke beim Anlegen eines Spiels aufgedeckt.
+
+**40. Ids werden im Programm gewürfelt, nicht von Postgres gezählt.**
+`AUTOINCREMENT` bräuchte eine Rückfrage an die Datenbank, und die ist asynchron.
+Eine Zufallszahl steht sofort fest. Bei 9 Billionen Möglichkeiten sind Doppel
+praktisch ausgeschlossen.
+
+**41. Anmelde-Tokens werden unterschrieben, nicht gespeichert.**
+Auf Vercel beantwortet jede Anfrage womöglich eine andere Maschine. Eine Liste
+im Arbeitsspeicher wäre dort wertlos. Preis: Ein einzelnes Token lässt sich
+nicht mehr zurückziehen, es läuft nach 12 Stunden ab.
+
+**42. Die Geräte fragen nach, statt zu lauschen.**
+Ohne Dauerverbindung holt sich das Handy den Stand selbst: im «Herausforderer»
+alle 2 Sekunden, beim Training allein alle 9 – dort löst ohnehin jede eigene
+Antwort die nächste Anfrage aus. Beide Wege benutzen dieselbe Ereignistabelle
+(`server/ereignisse.js`), damit die Logik nicht doppelt dasteht.
+
+**43. Was im Internet fehlende Timer waren, holt die nächste Anfrage nach.**
+`engine.aufholen()` prüft bei jeder Anfrage, ob eine Frist abgelaufen oder eine
+Serienpause vorbei ist. Im Schulzimmer machen das weiterhin echte Timer.
+
+**44. Unterlagen hochladen und Fragen erzeugen bleibt lokal.**
+Dafür braucht es eine beschreibbare Festplatte, und der API-Schlüssel gehört
+nicht auf einen öffentlichen Server. Die Route antwortet im Internet-Betrieb mit
+einem Hinweis auf den Weg über Export und Import.
+
+**45. Der «Übungsraum» ist kein neuer Begriff.**
+Es ist ein normales Spiel im Modus «Training», das offen bleibt. Wer später
+dazukommt, startet bei Stufe 1 – das konnte die Wissensleiter schon.

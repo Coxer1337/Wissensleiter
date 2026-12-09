@@ -12,8 +12,25 @@ export const BLOCK_RANGES = { A: [1, 5], B: [6, 10], C: [11, 15] };
 /** Zeitlimit pro Block in Sekunden. */
 export const DEFAULT_TIME_LIMITS = { A: 40, B: 60, C: 90 };
 
+/**
+ * Zeitlimit pro Block im Modus «Herausforderer». Kürzer als im Lernstand, weil
+ * alle gleichzeitig dieselbe Frage lösen und die Klasse zusammen wartet.
+ */
+export const ARENA_TIME_LIMITS = { A: 30, B: 45, C: 60 };
+
+/** Dauer der Arena-Phasen in Millisekunden. */
+export const ARENA_PHASE_MS = {
+  round_intro: 5000,
+  locked: 2500,
+  reveal_arena: 4500,
+  reveal_answer: 8000,
+};
+
 /** Notenformel: Note = base + span * punkte / max, gerundet auf halbe Noten. */
 export const DEFAULT_GRADE = { base: 1, span: 5, max: 100, min: 1, cap: 6 };
+
+/** Alle Joker. */
+export const ALL_JOKERS = ['fifty', 'klasse', 'heft'];
 
 export const MODES = {
   lernstand: {
@@ -28,11 +45,15 @@ export const MODES = {
     jokerCostApplies: true,
     countsForGrade: true,
     longExplanation: false,
+    synchron: false,
+    needsAvatar: false,
+    endlessSeries: false,
+    jokerTypes: [...ALL_JOKERS],
   },
   training: {
     key: 'training',
     label: 'Training',
-    hint: 'Zum Üben: unbegrenzt Herzen, keine Joker-Abzüge, ausführliche Erklärungen.',
+    hint: 'Zum Üben: unbegrenzt Herzen, keine Joker-Abzüge, ausführliche Erklärungen, Serie nach Serie ohne Ende.',
     hearts: null,
     unlimitedHearts: true,
     allowCashOut: false,
@@ -41,6 +62,10 @@ export const MODES = {
     jokerCostApplies: false,
     countsForGrade: false,
     longExplanation: true,
+    synchron: false,
+    needsAvatar: false,
+    endlessSeries: true,
+    jokerTypes: [...ALL_JOKERS],
   },
   klassisch: {
     key: 'klassisch',
@@ -54,13 +79,34 @@ export const MODES = {
     jokerCostApplies: false,
     countsForGrade: false,
     longExplanation: false,
+    synchron: false,
+    needsAvatar: false,
+    endlessSeries: false,
+    jokerTypes: [...ALL_JOKERS],
+  },
+  herausforderer: {
+    key: 'herausforderer',
+    label: 'Herausforderer',
+    hint: 'Alle lösen gleichzeitig dieselbe Frage. Wer falsch antwortet, scheidet aus. Spiel für die ganze Klasse, ohne Note.',
+    hearts: 1,
+    unlimitedHearts: false,
+    allowCashOut: false,
+    choiceOnLastHeart: false,
+    choiceAlways: false,
+    jokerCostApplies: false,
+    countsForGrade: false,
+    longExplanation: false,
+    synchron: true,
+    needsAvatar: true,
+    endlessSeries: false,
+    jokerTypes: ['fifty'],
   },
 };
 
 /** Vollständige Standard-Einstellungen eines Spiels. */
 export function defaultSettings(mode = 'lernstand') {
   const m = MODES[mode] ?? MODES.lernstand;
-  return {
+  const basis = {
     mode: m.key,
     ladder: [...DEFAULT_LADDER],
     safetySteps: [...DEFAULT_SAFETY_STEPS],
@@ -70,6 +116,7 @@ export function defaultSettings(mode = 'lernstand') {
     choiceOnLastHeart: m.choiceOnLastHeart,
     choiceAlways: m.choiceAlways,
     jokersEnabled: true,
+    jokerTypes: [...m.jokerTypes],
     jokerCost: m.jokerCostApplies ? 2 : 0,
     timerEnabled: true,
     timeLimits: { ...DEFAULT_TIME_LIMITS },
@@ -80,6 +127,17 @@ export function defaultSettings(mode = 'lernstand') {
     soundOnBeamer: true,
     grade: { ...DEFAULT_GRADE },
     minQuestionsPerStep: 3,
+    endlessSeries: m.endlessSeries,
+  };
+  if (!m.synchron) return basis;
+  return {
+    ...basis,
+    timeLimits: { ...ARENA_TIME_LIMITS },
+    phaseMs: { ...ARENA_PHASE_MS },
+    tempo: 'manuell',          // «manuell» oder «automatisch»
+    allWrongStays: true,       // alle falsch -> niemand scheidet aus
+    showDistribution: true,    // Verteilung A-D bei der Auflösung
+    showEliminated: true,      // Ausgeschiedene klein und grau am Rand
   };
 }
 
@@ -91,3 +149,30 @@ export function blockOfStep(step) {
 }
 
 export const TOTAL_STEPS = 15;
+
+/**
+ * Kuratierte Avatare für den Modus «Herausforderer»: Tiere, Fantasiewesen,
+ * freundliche Gesichter und Gegenstände. Nichts mit Gewalt, Alkohol oder
+ * zweideutiger Bedeutung.
+ */
+export const AVATAR_EMOJIS = [
+  '🦊', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🤖',
+  '👽', '🧙', '🦖', '🐧', '🦉', '🐯', '🐨', '🐵',
+  '🦈', '🐝', '🐺', '🐢', '🦓', '🦒', '🐬', '🦔',
+  '🦜', '🐘', '🐿️', '🦅', '🐳', '🦩', '🦕', '🐥',
+  '🍕', '🌵', '⚽', '🎸', '🚀', '👑', '🎩', '🧩',
+];
+
+/** Trikotfarben der Büsten. */
+export const AVATAR_COLORS = [
+  { key: 'gold', label: 'Gold', hex: '#e8b923' },
+  { key: 'rot', label: 'Rot', hex: '#d63b2f' },
+  { key: 'blau', label: 'Blau', hex: '#2f6fd6' },
+  { key: 'gruen', label: 'Grün', hex: '#19a463' },
+  { key: 'violett', label: 'Violett', hex: '#8a4fd6' },
+  { key: 'orange', label: 'Orange', hex: '#e07b1e' },
+  { key: 'tuerkis', label: 'Türkis', hex: '#19a4a4' },
+  { key: 'silber', label: 'Silber', hex: '#aab2d5' },
+];
+
+export const DEFAULT_AVATAR_COLOR = AVATAR_COLORS[0].key;

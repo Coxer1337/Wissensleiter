@@ -1,0 +1,9 @@
+# Was nicht auf den Server im Internet gehört.
+data/*.db
+data/*.db-*
+data/uploads
+tests
+wissensleiter
+.env
+*.command
+*.cmd

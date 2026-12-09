@@ -1,0 +1,242 @@
+/* Die Wissensleiter - Arena des Modus «Herausforderer».
+   Nur CSS-Übergänge, keine Bibliotheken: läuft auch auf alten Schul-Laptops. */
+
+.arena {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1vh;
+  padding: 1vh 1vw 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, rgba(232, 185, 35, 0.16), rgba(6, 11, 38, 0) 70%),
+    linear-gradient(180deg, #080e2e 0%, #0b1440 55%, #060b26 100%);
+}
+
+/* Angedeutete Tribüne: waagrechte Stufen im Hintergrund. */
+.arena::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 100%;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.035) 0,
+    rgba(255, 255, 255, 0.035) 2px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(255, 255, 255, 0) 12%
+  );
+  pointer-events: none;
+}
+
+.arena-reihen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.6vh;
+}
+
+.arena-reihe {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.8vw;
+}
+
+/* Hintere Reihen stehen höher und etwas kleiner - Tribünen-Wirkung. */
+.arena-reihe[data-reihe="0"] { transform: scale(0.88); opacity: 0.92; }
+.arena-reihe[data-reihe="1"] { transform: scale(0.94); opacity: 0.96; }
+
+/* ---------- Büste ---------- */
+
+.buest {
+  --trikot: #e8b923;
+  --breite: 120px;
+  position: relative;
+  width: var(--breite);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.4s ease, filter 0.4s ease, transform 0.4s ease;
+}
+
+.buest .kopf {
+  position: relative;
+  z-index: 2;
+  font-size: calc(var(--breite) * 0.42);
+  line-height: 1;
+  margin-bottom: calc(var(--breite) * -0.04);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  transition: filter 0.35s ease;
+}
+
+.buest .torso {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.buest .bname {
+  margin-top: 0.15em;
+  font-size: calc(var(--breite) * 0.145);
+  font-weight: 700;
+  color: var(--weiss);
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buest .zeichen { font-weight: 800; }
+
+/* Lichtkegel von oben. Trapez mit weichem Rand. */
+.buest .licht {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--breite) * -0.5);
+  width: calc(var(--breite) * 1.5);
+  height: calc(var(--breite) * 1.65);
+  transform: translateX(-50%);
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.lichter-an .buest.gruen .licht,
+.lichter-an .buest.rot .licht { opacity: 1; }
+
+.buest.gruen .licht {
+  background: linear-gradient(180deg, rgba(78, 226, 155, 0.55) 0%, rgba(25, 164, 99, 0.3) 45%, rgba(25, 164, 99, 0) 100%);
+}
+.buest.rot .licht {
+  background: linear-gradient(180deg, rgba(255, 143, 132, 0.55) 0%, rgba(214, 59, 47, 0.3) 45%, rgba(214, 59, 47, 0) 100%);
+}
+.buest.gold .licht {
+  background: linear-gradient(180deg, rgba(255, 211, 77, 0.7) 0%, rgba(232, 185, 35, 0.35) 45%, rgba(232, 185, 35, 0) 100%);
+  opacity: 1;
+}
+
+.lichter-an .buest.gruen .kopf { filter: drop-shadow(0 0 14px rgba(78, 226, 155, 0.95)); }
+.lichter-an .buest.rot .kopf { filter: drop-shadow(0 0 14px rgba(255, 143, 132, 0.95)); }
+.buest.gold .kopf { filter: drop-shadow(0 0 18px rgba(255, 211, 77, 0.95)); }
+
+.buest.gruen .bname { color: #b7f0d2; }
+.buest.rot .bname { color: #ffc3bd; }
+.buest.gold .bname { color: var(--gold); }
+
+/* Ausgeschiedene: klein und grau am Rand. */
+.buest.raus { opacity: 0.4; filter: grayscale(1); }
+.buest.raus .bname { color: var(--grau); }
+
+/* Auftritt der Herausforderer: nacheinander eingeblendet. */
+.arena.auftritt .buest {
+  animation: auftritt 0.5s ease both;
+  animation-delay: calc(var(--nr) * 55ms);
+}
+@keyframes auftritt {
+  from { opacity: 0; transform: translateY(18px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Suchscheinwerfer vor der Auflösung. */
+.scheinwerfer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(circle 26vh at 0% 40%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0) 70%);
+  animation: suchen 1.8s ease-in-out forwards;
+}
+@keyframes suchen {
+  0% { opacity: 0; transform: translateX(-10%); }
+  15% { opacity: 1; }
+  85% { opacity: 1; transform: translateX(95%); }
+  100% { opacity: 0; transform: translateX(100%); }
+}
+
+/* Konfetti im Finale: wenige, leichte Teile. */
+.konfetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.konfetti i {
+  position: absolute;
+  top: -5%;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation: fallen linear infinite;
+}
+@keyframes fallen {
+  0% { transform: translateY(-10vh) rotate(0deg); }
+  100% { transform: translateY(110vh) rotate(540deg); }
+}
+
+/* ---------- Kopfzeile und Zähler ---------- */
+
+.arena-kopf {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  flex-wrap: wrap;
+  font-size: clamp(14px, 1.5vw, 26px);
+  color: var(--grau);
+}
+.arena-kopf .stufe { font-weight: 800; color: var(--gold); }
+.arena-kopf .gross { font-weight: 800; color: var(--weiss); }
+
+.einlog-zaehler {
+  font-size: clamp(26px, 4vw, 70px);
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.arena-meldung {
+  text-align: center;
+  font-size: clamp(18px, 2.4vw, 42px);
+  font-weight: 800;
+  color: var(--gold);
+}
+.arena-meldung.gruen { color: #4ee29b; }
+.arena-meldung.rot { color: #ff8f84; }
+
+/* ---------- Avatar-Wahl auf dem Handy ---------- */
+
+.emoji-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.emoji-raster button {
+  min-height: 48px;
+  font-size: 1.6rem;
+  line-height: 1;
+  border: 2px solid #39459c;
+  border-radius: 10px;
+  background: rgba(10, 17, 56, 0.8);
+  cursor: pointer;
+  padding: 0;
+}
+.emoji-raster button[aria-pressed="true"] { border-color: var(--gold); background: rgba(232, 185, 35, 0.18); }
+.emoji-raster button:disabled { opacity: 0.25; cursor: default; }
+.emoji-raster button:focus-visible { outline: 3px solid var(--weiss); outline-offset: 2px; }
+
+.farb-reihe { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+.farb-reihe button {
+  width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent;
+  cursor: pointer; padding: 0;
+}
+.farb-reihe button[aria-pressed="true"] { border-color: var(--weiss); }
+.farb-reihe button:focus-visible { outline: 3px solid var(--weiss); outline-offset: 2px; }
+
+.vorschau { display: flex; justify-content: center; margin: 0.8rem 0 0.4rem; }

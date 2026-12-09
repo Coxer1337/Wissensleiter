@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { validateSet, warningsFor, stripCodeFences } from '../server/schema.js';
-import { parseGoalTable, findGoalsInText, splitIntoSections, chunksToText } from '../server/extract.js';
+import {
+  parseGoalTable, findGoalsInText, splitIntoSections, chunksToText,
+  tablesFromDocumentXml, goalsFromCells, goalsFromSlideLines,
+} from '../server/extract.js';
 import { redistributeSteps, generationRules, buildCopyPrompt } from '../server/generate.js';
 
 const beispiel = JSON.parse(
@@ -201,5 +204,99 @@ describe('Generierungsanweisung', () => {
 
   it('kommt ohne Lernziel-Liste aus', () => {
     expect(generationRules({ goals: [] })).toContain('keine Lernziel-Liste');
+  });
+});
+
+describe('Lernziele in Word-Tabellen (direkt aus document.xml)', () => {
+  const zelle = (text) => `<w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const zeile = (...zellen) => `<w:tr>${zellen.map(zelle).join('')}</w:tr>`;
+  const tabelle = (...zeilen) => `<w:tbl><w:tblPr/>${zeilen.join('')}</w:tbl>`;
+
+  it('liest Zeilen und Zellen aus dem XML', () => {
+    const xml = `<w:document><w:body>${tabelle(
+      zeile('Nr.', 'Ich kann …'),
+      zeile('1.1', 'Ich kann den Imperialismus erklären'),
+      zeile('1.2', 'Ich kann die Ursachen nennen')
+    )}</w:body></w:document>`;
+    const tabellen = tablesFromDocumentXml(xml);
+    expect(tabellen).toHaveLength(1);
+    expect(tabellen[0]).toHaveLength(3);
+    expect(tabellen[0][1]).toEqual(['1.1', 'Ich kann den Imperialismus erklären']);
+  });
+
+  it('erkennt die Lernziele über die Kopfzeile', () => {
+    const xml = tabelle(
+      zeile('Nr.', 'Ich kann …'),
+      zeile('2.1', 'Ich kann den Schlieffen-Plan erklären')
+    );
+    const goals = goalsFromCells(tablesFromDocumentXml(xml)[0]);
+    expect(goals).toEqual([{ id: '2.1', text: 'den Schlieffen-Plan erklären' }]);
+  });
+
+  it('erkennt Lernziele auch ohne Kopfzeile', () => {
+    const xml = tabelle(zeile('3.4', 'Ich kann die Folgen des Krieges beschreiben'));
+    const goals = goalsFromCells(tablesFromDocumentXml(xml)[0]);
+    expect(goals[0].id).toBe('3.4');
+    expect(goals[0].text).toBe('die Folgen des Krieges beschreiben');
+  });
+
+  it('hält Jahreszahlen einer Zeittabelle von den Lernzielen fern', () => {
+    const xml = tabelle(zeile('1914', 'Kriegsbeginn'), zeile('1918', 'Waffenstillstand'));
+    expect(goalsFromCells(tablesFromDocumentXml(xml)[0])).toEqual([]);
+  });
+
+  it('zieht mehrere Absätze einer Zelle zu einer Zeile zusammen', () => {
+    const xml = `<w:tbl><w:tr><w:tc><w:p><w:r><w:t>4.1</w:t></w:r></w:p></w:tc>` +
+      `<w:tc><w:p><w:r><w:t>Ich kann </w:t></w:r></w:p>` +
+      `<w:p><w:r><w:t>Ursache und Folge unterscheiden</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`;
+    const goals = goalsFromCells(tablesFromDocumentXml(xml)[0]);
+    expect(goals[0].text).toBe('Ursache und Folge unterscheiden');
+  });
+
+  it('findet mehrere Tabellen im Dokument', () => {
+    const xml = tabelle(zeile('a', 'b')) + tabelle(zeile('c', 'd'));
+    expect(tablesFromDocumentXml(xml)).toHaveLength(2);
+  });
+
+  it('kommt mit einem Dokument ohne Tabellen zurecht', () => {
+    expect(tablesFromDocumentXml('<w:document><w:body/></w:document>')).toEqual([]);
+  });
+});
+
+describe('Lernziele auf PowerPoint-Folien', () => {
+  it('erkennt Nummer und Satz in derselben Zeile', () => {
+    const goals = goalsFromSlideLines([
+      'Lernziele',
+      '2.1 erklären, warum der Schlieffen-Plan scheiterte',
+      '2.2 die Rolle der Bündnisse beschreiben',
+    ]);
+    expect(goals).toEqual([
+      { id: '2.1', text: 'erklären, warum der Schlieffen-Plan scheiterte' },
+      { id: '2.2', text: 'die Rolle der Bündnisse beschreiben' },
+    ]);
+  });
+
+  it('erkennt Nummer und Satz auf zwei Zeilen', () => {
+    const goals = goalsFromSlideLines(['Lernziele', '3.1', 'die Ursachen des Krieges nennen']);
+    expect(goals).toEqual([{ id: '3.1', text: 'die Ursachen des Krieges nennen' }]);
+  });
+
+  it('streicht «Ich kann» am Anfang weg', () => {
+    const goals = goalsFromSlideLines(['Lernziele', '1.1 Ich kann die Karte lesen']);
+    expect(goals[0].text).toBe('die Karte lesen');
+  });
+
+  it('ignoriert Folien ohne das Wort «Lernziele»', () => {
+    expect(goalsFromSlideLines(['Zeittafel', '1.1 irgendetwas Wichtiges'])).toEqual([]);
+  });
+
+  it('nimmt jede Nummer nur einmal', () => {
+    const goals = goalsFromSlideLines(['Lernziele', '1.1 erstes Ziel ausformuliert', '1.1 Wiederholung desselben Ziels']);
+    expect(goals).toHaveLength(1);
+  });
+
+  it('lässt die Überschrift «Lernziele» selbst aus', () => {
+    const goals = goalsFromSlideLines(['Lernziele Kapitel 2', '5.1 die Quellen vergleichen']);
+    expect(goals.map((g) => g.id)).toEqual(['5.1']);
   });
 });

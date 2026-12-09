@@ -31,7 +31,44 @@ function textFromSlideXml(xml) {
   return lines;
 }
 
-/** .pptx: Folientexte und Sprechernotizen, pro Folie mit Foliennummer. */
+/**
+ * Lernziele auf einer Folie erkennen. Eine Folie mit dem Wort «Lernziele»
+ * enthält Paare aus Nummer (z. B. 2.1) und Satz - entweder in einer Zeile
+ * («2.1 erklären, warum …») oder in zwei («2.1», dann der Satz).
+ */
+export function goalsFromSlideLines(lines) {
+  const text = lines.join(' ').toLowerCase();
+  if (!/lernziel/.test(text)) return [];
+  const goals = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const zeile = lines[i].trim();
+    if (/^lernziele?\b/i.test(zeile) && zeile.length < 40) continue;
+
+    // Nummer und Satz in derselben Zeile
+    const zusammen = zeile.match(/^(\d+\.\d+)\s*[.)\-:\t ]*\s*(.{5,200})$/);
+    if (zusammen) {
+      goals.push({ id: zusammen[1], text: saubereZiel(zusammen[2]) });
+      continue;
+    }
+    // Nur die Nummer: der Satz steht auf der nächsten Zeile
+    const nurNummer = zeile.match(/^(\d+\.\d+)[.)]?$/);
+    if (nurNummer) {
+      const satz = (lines[i + 1] ?? '').trim();
+      if (satz.length > 4 && !/^\d+\.\d+/.test(satz)) {
+        goals.push({ id: nurNummer[1], text: saubereZiel(satz) });
+        i += 1;
+      }
+    }
+  }
+  const gesehen = new Set();
+  return goals.filter((g) => (gesehen.has(g.id) ? false : (gesehen.add(g.id), true)));
+}
+
+function saubereZiel(text) {
+  return String(text).replace(/\s+/g, ' ').trim().replace(/^ich kann\s*/i, '');
+}
+
+/** .pptx: Folientexte, Sprechernotizen und Lernziele, pro Folie mit Foliennummer. */
 export async function extractPptx(buffer, filename) {
   const zip = await JSZip.loadAsync(buffer);
   const slideFiles = Object.keys(zip.files)
@@ -39,6 +76,7 @@ export async function extractPptx(buffer, filename) {
     .sort((a, b) => slideNum(a) - slideNum(b));
 
   const chunks = [];
+  const learningGoals = [];
   for (const name of slideFiles) {
     const nr = slideNum(name);
     const xml = await zip.file(name).async('string');
@@ -51,6 +89,10 @@ export async function extractPptx(buffer, filename) {
       notes = textFromSlideXml(notesXml).filter((l) => !/^\d+$/.test(l));
     }
 
+    for (const g of goalsFromSlideLines(lines)) {
+      if (!learningGoals.some((x) => x.id === g.id)) learningGoals.push(g);
+    }
+
     const parts = [];
     if (lines.length) parts.push(lines.join('\n'));
     if (notes.length) parts.push(`Sprechernotizen: ${notes.join(' ')}`);
@@ -61,7 +103,7 @@ export async function extractPptx(buffer, filename) {
       text: parts.join('\n'),
     });
   }
-  return chunks;
+  return { chunks, learningGoals };
 }
 
 function slideNum(name) {
@@ -69,7 +111,29 @@ function slideNum(name) {
   return m ? Number(m[1]) : 0;
 }
 
-/** .docx: Text mit mammoth, zusätzlich Tabellen für Lernziele. */
+/**
+ * Tabellen direkt aus word/document.xml lesen. mammoth liefert Tabellenzellen
+ * nicht sauber als Text, darum wird hier Zeile für Zeile und Zelle für Zelle
+ * aus dem XML gelesen.
+ * @returns {Array<Array<Array<string>>>} Tabellen -> Zeilen -> Zellen
+ */
+export function tablesFromDocumentXml(xml) {
+  const tabellen = String(xml).match(/<w:tbl[\s>][\s\S]*?<\/w:tbl>/g) ?? [];
+  return tabellen.map((tabelle) => {
+    const zeilen = tabelle.match(/<w:tr[\s>][\s\S]*?<\/w:tr>/g) ?? [];
+    return zeilen.map((zeile) => {
+      const zellen = zeile.match(/<w:tc[\s>][\s\S]*?<\/w:tc>/g) ?? [];
+      return zellen.map((zelle) => {
+        // Jeder Absatz der Zelle wird zu einem Leerzeichen zusammengezogen.
+        const stuecke = zelle.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) ?? [];
+        return decode(stuecke.map((x) => x.replace(/<[^>]+>/g, '')).join(''))
+          .replace(/\s+/g, ' ').trim();
+      });
+    });
+  });
+}
+
+/** .docx: Text mit mammoth, Tabellen aus dem XML für die Lernziele. */
 export async function extractDocx(buffer, filename) {
   const { value: html } = await mammoth.convertToHtml({ buffer });
   const chunks = [];
@@ -90,11 +154,33 @@ export async function extractDocx(buffer, filename) {
     page += 1;
   }
 
+  // Lernziele zuerst aus dem Original-XML: dort stehen die Zellen zuverlässig.
   const goals = [];
-  for (const table of tables) {
-    const parsed = parseGoalTable(table);
-    if (parsed.goals.length) goals.push(...parsed.goals);
-    else if (parsed.text) chunks.push({ source: `${filename}, Tabelle`, text: parsed.text });
+  let ausXml = [];
+  try {
+    const zip = await JSZip.loadAsync(buffer);
+    const datei = zip.file('word/document.xml');
+    if (datei) ausXml = tablesFromDocumentXml(await datei.async('string'));
+  } catch { /* kein gültiges docx-Zip: dann nur über mammoth */ }
+
+  for (const zeilen of ausXml) {
+    const gefunden = goalsFromCells(zeilen);
+    if (gefunden.length) goals.push(...gefunden.filter((g) => !goals.some((x) => x.id === g.id)));
+    else if (zeilen.length) {
+      const text = zeilen.map((r) => r.join(' | ')).join('\n').trim();
+      if (text) chunks.push({ source: `${filename}, Tabelle`, text });
+    }
+  }
+
+  // Fallback: Tabellen aus dem HTML von mammoth.
+  if (goals.length === 0) {
+    for (const table of tables) {
+      const parsed = parseGoalTable(table);
+      if (parsed.goals.length) goals.push(...parsed.goals);
+      else if (parsed.text && ausXml.length === 0) {
+        chunks.push({ source: `${filename}, Tabelle`, text: parsed.text });
+      }
+    }
   }
   return { chunks, learningGoals: goals };
 }
@@ -105,7 +191,19 @@ export function parseGoalTable(tableHtml) {
   const cells = rows.map((r) => [...r.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)]
     .map((c) => stripTags(c[1]).replace(/\s+/g, ' ').trim()));
   if (cells.length === 0) return { goals: [], text: '' };
+  const goals = goalsFromCells(cells);
+  if (goals.length) return { goals, text: '' };
+  return { goals: [], text: cells.map((r) => r.join(' | ')).join('\n') };
+}
 
+/**
+ * Lernziele aus Tabellenzeilen lesen - egal, ob sie aus Word-XML oder aus HTML
+ * kommen. Entweder über die Kopfzeile («Nr.» und «Ich kann …») oder über
+ * Zeilen der Form «2.3 | Ich kann …».
+ * @param {Array<Array<string>>} cells Zeilen -> Zellen
+ */
+export function goalsFromCells(cells) {
+  if (!cells || cells.length === 0) return [];
   const header = cells[0].map((c) => c.toLowerCase());
   const nrCol = header.findIndex((c) => /^nr\.?$/.test(c) || c.includes('nummer'));
   const goalCol = header.findIndex((c) => c.includes('ich kann') || c.includes('lernziel'));
@@ -130,8 +228,8 @@ export function parseGoalTable(tableHtml) {
       if ((istNummer || istIchKann) && text.length > 5) goals.push({ id, text });
     }
   }
-  if (goals.length) return { goals, text: '' };
-  return { goals: [], text: cells.map((r) => r.join(' | ')).join('\n') };
+  const gesehen = new Set();
+  return goals.filter((g) => (gesehen.has(g.id) ? false : (gesehen.add(g.id), true)));
 }
 
 /** Lernziele auch aus Fliesstext erkennen: Zeilen wie "2.3 Ich kann ... begründen". */
@@ -197,7 +295,9 @@ export async function extractFile(filePath, originalName) {
   let kind = ext.replace('.', '');
 
   if (ext === '.pptx') {
-    chunks = await extractPptx(buffer, name);
+    const res = await extractPptx(buffer, name);
+    chunks = res.chunks;
+    learningGoals = res.learningGoals;
     kind = 'pptx';
   } else if (ext === '.docx') {
     const res = await extractDocx(buffer, name);

@@ -7,13 +7,17 @@ import QRCode from 'qrcode';
 
 import * as db from '../db.js';
 import * as engine from '../engine.js';
+import * as ereignisse from '../ereignisse.js';
 import * as analysis from '../analysis.js';
 import * as exporter from '../export.js';
 import * as generate from '../generate.js';
 import { extractFile } from '../extract.js';
 import { validateSet, warningsFor } from '../schema.js';
 import { defaultSettings, MODES, TOTAL_STEPS } from '../defaults.js';
-import { checkPassword, createToken, requireTeacher, revokeToken } from '../auth.js';
+import {
+  checkPassword, checkClassPassword, brauchtKlassenPasswort,
+  createToken, requireTeacher, requireClass, revokeToken,
+} from '../auth.js';
 import { lanIp, allLanIps } from '../net.js';
 
 import { UPLOAD_DIR } from '../paths.js';
@@ -29,9 +33,68 @@ const upload = multer({
   limits: { fileSize: 60 * 1024 * 1024, files: 10 },
 });
 
+/**
+ * Welche Daten braucht diese Anfrage?
+ *
+ * Nur bei Postgres nötig: Dort wird vor der Anfrage geladen und danach
+ * geschrieben, weil die Spiellogik synchron arbeitet, die Datenbank aber übers
+ * Netz antwortet. Wir laden bewusst eher zu viel als zu wenig – ein Spiel mit
+ * einer Klasse sind ein paar hundert Kilobyte.
+ */
+function bereichFuer(req) {
+  const teile = req.path.split('/').filter(Boolean);
+  const o = {};
+  if (teile[0] === 'spiele' && teile[1]) o.gameId = Number(teile[1]);
+  if (teile[0] === 'spiel' && teile[1]) o.code = teile[1];
+  if (teile[0] === 'saetze' && teile[1]) o.setId = Number(teile[1]);
+  if (teile[0] === 'beitreten') o.code = req.body?.code;
+  if (teile[0] === 'handy') o.token = req.body?.token;
+  if (teile[0] === 'saetze' && !teile[1]) o.uebersicht = true;
+  if (teile[0] === 'spiele' && !teile[1]) {
+    o.uebersicht = true;
+    // Ein neues Spiel braucht die Fragen seines Satzes - der steht nur im Rumpf.
+    if (req.body?.setId) o.setId = Number(req.body.setId);
+  }
+  if (teile[0] === 'daten' || teile[0] === 'unterlagen' || teile[0] === 'generieren' || teile[0] === 'prompt') {
+    o.uebersicht = true;
+    o.dokumente = true;
+  }
+  // Auswertungen brauchen jede einzelne Antwort.
+  if (req.path.includes('/resultate') || req.path.includes('/auswertung')
+      || req.path.includes('/protokoll') || req.path.includes('/dashboard')) {
+    o.antworten = true;
+  }
+  if (!Object.keys(o).length) o.uebersicht = true;
+  return o;
+}
+
 export function createApi({ port }) {
   const api = express.Router();
   api.use(express.json({ limit: '20mb' }));
+
+  // Postgres: laden -> Anfrage -> sichern. Ohne DATABASE_URL passiert hier nichts.
+  if (db.ISTPOSTGRES) {
+    api.use(async (req, res, next) => {
+      try {
+        await db.laden(bereichFuer(req));
+      } catch (err) {
+        console.error('Laden fehlgeschlagen:', err);
+        return res.status(503).json({ fehler: 'Datenbank nicht erreichbar.' });
+      }
+      // Erst sichern, dann antworten - sonst sieht die nächste Anfrage alte Daten.
+      const json = res.json.bind(res);
+      res.json = (body) => {
+        db.sichern()
+          .then(() => json(body))
+          .catch((err) => {
+            console.error('Sichern fehlgeschlagen:', err);
+            if (!res.headersSent) { res.status(500); json({ fehler: 'Speichern fehlgeschlagen.' }); }
+          });
+        return res;
+      };
+      next();
+    });
+  }
 
   const fail = (res, status, message) => res.status(status).json({ fehler: message });
   const wrap = (handler) => async (req, res) => {
@@ -41,16 +104,38 @@ export function createApi({ port }) {
     }
   };
 
-  const joinUrl = (code) => `http://${lanIp()}:${port}/play/${code ? `?code=${code}` : ''}`;
+  // Im Schulzimmer zeigt der QR-Code auf die LAN-Adresse des Laptops, im Internet
+  // auf die Adresse, unter der die Seite gerade aufgerufen wurde.
+  const basis = (req) => (
+    process.env.OEFFENTLICHE_URL
+    || (req && req.get('host') && !req.get('host').startsWith('localhost')
+      ? `${req.get('x-forwarded-proto') || req.protocol}://${req.get('host')}`
+      : `http://${lanIp()}:${port}`)
+  );
+  /**
+   * Auf Vercel gibt es keine Festplatte, auf die man schreiben darf, und der
+   * API-Schlüssel für die Fragengenerierung gehört nicht ins Internet. Diese
+   * beiden Schritte macht die Lehrperson darum lokal und lädt den fertigen
+   * Fragensatz als JSON hoch.
+   */
+  const nurLokal = (req, res, next) => {
+    if (!db.ISTPOSTGRES) return next();
+    fail(res, 501, 'Unterlagen hochladen und Fragen erzeugen geht nur in der lokalen Wissensleiter. '
+      + 'Dort den Fragensatz erstellen, als JSON exportieren und hier unter «Fragensätze» importieren.');
+  };
+
+  const joinUrl = (code, req = null) => `${basis(req)}/play/${code ? `?code=${code}` : ''}`;
 
   // ================= offen =================
 
-  api.get('/info', (_req, res) => {
+  api.get('/info', (req, res) => {
     res.json({
       ip: lanIp(),
       port,
       alleIps: allLanIps(),
-      joinUrl: joinUrl(),
+      joinUrl: joinUrl(null, req),
+      online: Boolean(process.env.DATABASE_URL),
+      brauchtKlassenPasswort: brauchtKlassenPasswort(),
       lehrerUrl: `http://localhost:${port}/teacher/`,
       beamerUrl: `http://localhost:${port}/beamer/`,
       apiKeyVorhanden: generate.hasApiKey(),
@@ -72,7 +157,13 @@ export function createApi({ port }) {
     res.json({ ok: true });
   });
 
-  api.get('/spiel/:code', (req, res) => {
+  // Anmeldung der Klasse, wenn die Wissensleiter im Internet steht.
+  api.post('/klasse/login', (req, res) => {
+    if (!checkClassPassword(req.body?.passwort)) return fail(res, 401, 'Falsches Klassenpasswort.');
+    res.json({ token: createToken('klasse') });
+  });
+
+  api.get('/spiel/:code', requireClass, (req, res) => {
     const game = engine.gameByCode(req.params.code);
     if (!game) return fail(res, 404, 'Spielcode unbekannt.');
     const taken = new Set(db.listPlayers(game.id).map((p) => p.name.toLowerCase()));
@@ -80,13 +171,35 @@ export function createApi({ port }) {
       code: game.code,
       status: game.status,
       mode: game.mode,
+      modeLabel: MODES[game.mode]?.label ?? game.mode,
+      brauchtAvatar: Boolean(MODES[game.mode]?.needsAvatar),
       klassenliste: Array.isArray(game.classList)
         ? game.classList.filter((n) => !taken.has(n.toLowerCase()))
         : null,
     });
   });
 
-  api.post('/beitreten', wrap(async (req, res) => {
+  /**
+   * Spielen ohne Dauerverbindung.
+   *
+   * Im Schulzimmer hält Socket.IO die Leitung offen und der Server schiebt neue
+   * Ansichten von sich aus. Auf Vercel gibt es keine offene Leitung: Das Handy
+   * schickt hier dasselbe Ereignis als normale Anfrage und bekommt die neue
+   * Ansicht als Antwort zurück.
+   */
+  api.post('/handy', requireClass, wrap(async (req, res) => {
+    const { token, name, payload } = req.body ?? {};
+    const p = token ? db.getPlayerByToken(token) : null;
+    if (!p) return res.status(401).json({ ok: false, fehler: 'Nicht angemeldet.', code: 'unbekannt' });
+    if (!ereignisse.ERLAUBT.includes(name)) {
+      return res.status(400).json({ ok: false, fehler: `Unbekanntes Ereignis «${name}».` });
+    }
+    // Erst nachholen, was ohne laufenden Server liegen geblieben ist.
+    engine.aufholen(p.id);
+    res.json(ereignisse.fuerSpieler(name, p.id, payload));
+  }));
+
+  api.post('/beitreten', requireClass, wrap(async (req, res) => {
     const { code, name, token } = req.body ?? {};
     try {
       const info = engine.joinGame({ code, name, token });
@@ -163,7 +276,7 @@ export function createApi({ port }) {
 
   // ---- Unterlagen hochladen und Text holen ----
 
-  api.post('/upload', upload.array('dateien'), wrap(async (req, res) => {
+  api.post('/upload', nurLokal, upload.array('dateien'), wrap(async (req, res) => {
     const out = [];
     const fehler = [];
     for (const file of req.files ?? []) {
@@ -207,11 +320,21 @@ export function createApi({ port }) {
     return { chunks, goals: [...goalMap.entries()].map(([id, text]) => ({ id, text })), docs };
   }
 
-  api.post('/prompt', wrap(async (req, res) => {
+  /** Der Titel ist Pflicht: er steht im Prompt und später im Lehrerbereich. */
+  function titelOder(res, wert) {
+    const titel = String(wert ?? '').trim();
+    if (titel.length >= 3) return titel;
+    fail(res, 400, 'Bitte einen Titel für den Fragensatz angeben.');
+    return null;
+  }
+
+  api.post('/prompt', nurLokal, wrap(async (req, res) => {
+    const titel = titelOder(res, req.body?.titel);
+    if (!titel) return;
     const { chunks, goals } = collectChunks(req.body?.dokumentIds);
     const prompt = generate.buildCopyPrompt({
       chunks,
-      title: req.body?.titel || 'Fragensatz',
+      title: titel,
       subject: req.body?.fach || 'Geschichte',
       level: req.body?.stufe || '2. Sek E',
       goals: req.body?.lernziele ?? goals,
@@ -220,14 +343,16 @@ export function createApi({ port }) {
     res.json({ prompt, zeichen: prompt.length, lernziele: goals });
   }));
 
-  api.post('/generieren', wrap(async (req, res) => {
+  api.post('/generieren', nurLokal, wrap(async (req, res) => {
     if (!generate.hasApiKey()) {
       return fail(res, 400, 'Kein ANTHROPIC_API_KEY in .env. Bitte Weg B verwenden (Prompt kopieren).');
     }
+    const titel = titelOder(res, req.body?.titel);
+    if (!titel) return;
     const { chunks, goals } = collectChunks(req.body?.dokumentIds);
     const result = await generate.generateQuestions({
       chunks,
-      title: req.body?.titel || 'Fragensatz',
+      title: titel,
       subject: req.body?.fach || 'Geschichte',
       level: req.body?.stufe || '2. Sek E',
       goals: req.body?.lernziele ?? goals,
@@ -256,7 +381,7 @@ export function createApi({ port }) {
 
   // ---- Klassenliste ----
 
-  api.post('/klassenliste', upload.single('datei'), wrap(async (req, res) => {
+  api.post('/klassenliste', nurLokal, upload.single('datei'), wrap(async (req, res) => {
     let text = req.body?.text ?? '';
     if (req.file) {
       text = await fs.readFile(req.file.path, 'utf8');
@@ -288,9 +413,18 @@ export function createApi({ port }) {
   }));
 
   api.get('/spiele/:id', (req, res) => {
+    engine.aufholenSpiel(Number(req.params.id));
     const d = engine.dashboard(Number(req.params.id));
     if (!d) return fail(res, 404, 'Spiel nicht gefunden.');
-    res.json({ dashboard: d, joinUrl: joinUrl(d.game.code) });
+    res.json({ dashboard: d, joinUrl: joinUrl(d.game.code, req) });
+  });
+
+  // Beamer ohne Dauerverbindung: Er fragt regelmässig nach dem aktuellen Bild.
+  api.get('/spiele/:id/beamer', (req, res) => {
+    engine.aufholenSpiel(Number(req.params.id));
+    const b = engine.beamer(Number(req.params.id));
+    if (!b) return fail(res, 404, 'Spiel nicht gefunden.');
+    res.json({ beamer: b });
   });
 
   api.get('/spiele/:id/qr', wrap(async (req, res) => {
@@ -305,6 +439,12 @@ export function createApi({ port }) {
   api.post('/spiele/:id/pause', (req, res) => res.json({ spiel: engine.pauseGame(Number(req.params.id)) }));
   api.post('/spiele/:id/fortsetzen', (req, res) => res.json({ spiel: engine.resumeGame(Number(req.params.id)) }));
   api.post('/spiele/:id/beenden', (req, res) => res.json({ spiel: engine.endGame(Number(req.params.id)) }));
+
+  api.post('/spiele/:id/weiter', (req, res) => {
+    const state = engine.advanceArena(Number(req.params.id));
+    if (!state) return fail(res, 400, 'Dieses Spiel läuft nicht im Modus «Herausforderer».');
+    res.json({ arena: state });
+  });
 
   api.patch('/spiele/:id/einstellungen', wrap(async (req, res) => {
     const settings = engine.updateSettings(Number(req.params.id), req.body?.einstellungen ?? {});

@@ -10,6 +10,7 @@
   let vorschauId = null;
   let promptText = null;
   let laeuft = false;
+  let titel = '';            // Pflichtfeld, aus dem Dateinamen vorbelegt
 
   WLT.unterlagen = {
     async zeichne(container) {
@@ -23,6 +24,20 @@
     const res = await api('/dokumente');
     dokumente = res.dokumente;
     if (gewaehlt.size === 0) dokumente.forEach((d) => gewaehlt.add(d.id));
+  }
+
+  /**
+   * Titelvorschlag aus einem Dateinamen: Endung weg, Unterstriche zu Leerzeichen,
+   * führende Nummerierung weg. «03_Erster-Weltkrieg_Kap1.pptx» -> «Erster-Weltkrieg Kap1».
+   */
+  function titelAusDateiname(name) {
+    return String(name ?? '')
+      .replace(/\.[a-z0-9]+$/i, '')
+      .replace(/[_]+/g, ' ')
+      .replace(/^\s*\d+[\s.\-)]+/, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
   }
 
   function lernzieleAusAuswahl() {
@@ -88,8 +103,9 @@
         <div class="karte">
           <h2>3 · Fragen erzeugen</h2>
           <div class="zeile" style="align-items:flex-end">
-            <div class="wachsen"><label for="genTitel">Titel des Fragensatzes</label>
-              <input id="genTitel" type="text" value="Erster Weltkrieg – Kapitel 1 und 2"></div>
+            <div class="wachsen"><label for="genTitel">Titel des Fragensatzes <span style="color:var(--gold)">*</span></label>
+              <input id="genTitel" type="text" required value="${esc(titel)}"
+                placeholder="z. B. Erster Weltkrieg – Kapitel 1 und 2"></div>
             <div style="width:150px"><label for="genFach">Fach</label>
               <input id="genFach" type="text" value="Geschichte"></div>
             <div style="width:140px"><label for="genStufe">Klasse</label>
@@ -135,6 +151,7 @@
       await lade();
       malen();
     }));
+    ziel.querySelector('#genTitel').addEventListener('input', (e) => { titel = e.target.value; });
     ziel.querySelector('#wegA').addEventListener('click', wegA);
     ziel.querySelector('#wegB').addEventListener('click', wegB);
   }
@@ -150,6 +167,8 @@
       const res = await api('/upload', { method: 'POST', body: fd });
       await lade();
       res.dokumente.forEach((d) => gewaehlt.add(d.id));
+      // Titel aus dem ersten Dateinamen vorschlagen, solange keiner eingetippt ist.
+      if (!titel.trim() && res.dokumente.length) titel = titelAusDateiname(res.dokumente[0].filename);
       malen();
       const box = ziel.querySelector('#uploadMeldung');
       box.innerHTML = `<p class="erfolg">${res.dokumente.length} Datei(en) ausgelesen.</p>
@@ -179,10 +198,18 @@
     }
   }
 
+  /** Prüft das Pflichtfeld «Titel». Gibt eine Meldung zurück oder null. */
+  function titelFehlt() {
+    const wert = (ziel.querySelector('#genTitel')?.value ?? '').trim();
+    if (wert.length >= 3) return null;
+    ziel.querySelector('#genTitel')?.focus();
+    return 'Bitte zuerst einen Titel für den Fragensatz eingeben – er steht später im Lehrerbereich und im Prompt.';
+  }
+
   function parameter() {
     return {
       dokumentIds: [...gewaehlt],
-      titel: ziel.querySelector('#genTitel').value,
+      titel: ziel.querySelector('#genTitel').value.trim(),
       fach: ziel.querySelector('#genFach').value,
       stufe: ziel.querySelector('#genStufe').value,
       proStufe: Number(ziel.querySelector('#genProStufe').value) || 3,
@@ -194,6 +221,8 @@
     if (laeuft) return;
     const meldung = ziel.querySelector('#genMeldung');
     if (gewaehlt.size === 0) { meldung.innerHTML = '<p class="warnung">Bitte mindestens eine Unterlage auswählen.</p>'; return; }
+    const fehlt = titelFehlt();
+    if (fehlt) { meldung.innerHTML = `<p class="warnung">${esc(fehlt)}</p>`; return; }
     laeuft = true;
     ziel.querySelector('#wegA').disabled = true;
     meldung.innerHTML = '<p class="hinweis">Die Fragen werden erzeugt. Das kann ein bis zwei Minuten dauern – bitte das Fenster offen lassen.</p>';
@@ -212,6 +241,8 @@
   async function wegB() {
     const meldung = ziel.querySelector('#genMeldung');
     if (gewaehlt.size === 0) { meldung.innerHTML = '<p class="warnung">Bitte mindestens eine Unterlage auswählen.</p>'; return; }
+    const fehlt = titelFehlt();
+    if (fehlt) { meldung.innerHTML = `<p class="warnung">${esc(fehlt)}</p>`; return; }
     meldung.innerHTML = '<p class="hinweis">Prompt wird zusammengestellt …</p>';
     try {
       const res = await api('/prompt', { method: 'POST', body: parameter() });
