@@ -7,6 +7,7 @@ export const STATUS = {
   WAHL: 'wahl',                // "Weiterspielen oder Aussteigen?"
   FRAGE: 'frage',              // Frage läuft
   RUECKMELDUNG: 'rueckmeldung',// Antwort aufgelöst, wartet auf "Weiter"
+  SERIE: 'serie',              // Training: Zusammenfassung zwischen zwei Serien
   AUSGESTIEGEN: 'ausgestiegen',
   AUSGESCHIEDEN: 'ausgeschieden',
   FERTIG: 'fertig',

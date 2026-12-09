@@ -29,6 +29,10 @@ const WL = (() => {
     }
     const daten = await res.json();
     if (!res.ok) throw new Error(daten.fehler ?? 'Fehler');
+    // Beim Blick auf /info merken, ob die Wissensleiter im Internet läuft.
+    // Danach wissen Lehrerbereich und Beamer, dass sie nachfragen müssen,
+    // statt auf eine Dauerverbindung zu warten.
+    if (pfad === '/info') window.WL_ONLINE = Boolean(daten.online);
     return daten;
   }
 
@@ -120,6 +124,11 @@ const WL = (() => {
       sicherheit() { ton([523, 784], 0.2, 'sine', 0.12); },
       fertig() { ton([523, 659, 784, 1047], 0.2, 'sine', 0.13); },
       aus() { ton([294, 196], 0.26, 'sawtooth', 0.08); },
+      // Modus «Herausforderer»
+      spannung() { ton([147, 147, 147, 147], 0.14, 'triangle', 0.1); },
+      richtig() { ton([784, 1175], 0.16, 'sine', 0.12); },
+      falsch() { ton([196, 131], 0.3, 'sawtooth', 0.09); },
+      champion() { ton([523, 659, 784, 1047, 1319], 0.18, 'sine', 0.13); },
     };
   }
 

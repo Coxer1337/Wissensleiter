@@ -65,7 +65,9 @@
   <main id="buehne"></main>
 </div>
 
-<script src="/socket.io/socket.io.js"></script>
+<!-- Socket.IO nur im Schulzimmer; im Internet-Betrieb fehlt die Datei und die Verbindung laeuft ueber HTTP. -->
+<script src="/socket.io/socket.io.js" onerror="window.WL_OHNE_SOCKET=true"></script>
+<script src="../shared/verbindung.js"></script>
 <script src="../shared/api.js"></script>
 <script src="saetze.js"></script>
 <script src="unterlagen.js"></script>

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Die Wissensleiter – Beamer</title>
 <link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/arena.css">
 <style>
   body { overflow: hidden; }
   .buehne { height: 100vh; display: flex; flex-direction: column; padding: 2vh 2.5vw; }
@@ -54,14 +55,30 @@
   .block-legende { font-size: clamp(13px, 1.2vw, 20px); }
   .schwerste { font-size: clamp(14px, 1.3vw, 22px); }
   .fuss { display: flex; align-items: center; gap: 1rem; margin-top: 1.5vh; font-size: clamp(12px, 1.1vw, 18px); color: var(--grau); }
+  /* Arena */
+  .arena-frage { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1.5vh; min-height: 0; }
+  .arena-frage .text { font-size: clamp(22px, 2.9vw, 52px); font-weight: 700; line-height: 1.25; }
+  .arena-antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vh 1.5vw; }
+  .arena-antworten .hex { min-height: 9vh; font-size: clamp(16px, 1.8vw, 32px); }
+  .arena-antworten .hex-inner { min-height: 9vh; }
+  .arena-seite { flex: 0 0 22%; display: flex; flex-direction: column; gap: 1.5vh; align-items: center; justify-content: center; }
+  .vert-balken { display: flex; align-items: flex-end; gap: 1vw; height: 14vh; }
+  .vert-balken > div { display: flex; flex-direction: column; align-items: center; gap: 0.4vh; font-size: clamp(14px, 1.4vw, 24px); }
+  .vert-balken .saeule { width: clamp(28px, 3vw, 60px); background: linear-gradient(180deg, var(--gold), var(--gold-dunkel)); border-radius: 5px 5px 0 0; min-height: 4px; }
+  .vert-balken .saeule.richtig { background: linear-gradient(180deg, #3ad98a, var(--gruen-dunkel)); }
+  .erklaerung { font-size: clamp(15px, 1.5vw, 27px); line-height: 1.4; }
+  .finale-liste { font-size: clamp(14px, 1.3vw, 23px); max-height: 30vh; overflow: hidden; }
   .anmelden { max-width: 420px; margin: 12vh auto; }
   .spielwahl { max-width: 680px; margin: 8vh auto; }
 </style>
 </head>
 <body>
 <div class="buehne" id="buehne"></div>
-<script src="/socket.io/socket.io.js"></script>
+<!-- Socket.IO nur im Schulzimmer; im Internet-Betrieb fehlt die Datei und die Verbindung laeuft ueber HTTP. -->
+<script src="/socket.io/socket.io.js" onerror="window.WL_OHNE_SOCKET=true"></script>
+<script src="../shared/verbindung.js"></script>
 <script src="../shared/api.js"></script>
+<script src="../shared/arena.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

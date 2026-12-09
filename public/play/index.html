@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b1440">
 <title>Die Wissensleiter</title>
 <link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/arena.css">
 <style>
   body { padding: 0; }
   .huelle { max-width: 560px; margin: 0 auto; padding: 0.8rem 0.8rem 2rem; min-height: 100vh; display: flex; flex-direction: column; }
@@ -45,6 +46,13 @@
   .fuss { margin-top: auto; padding-top: 1.2rem; display: flex; gap: 0.5rem; align-items: center; }
   .verbindung { font-size: 0.78rem; color: var(--grau); }
   .verbindung.weg { color: #ff8f84; }
+  /* Arena auf dem Handy */
+  .mein-avatar { display: flex; justify-content: center; margin: 0.6rem 0; }
+  .arena-klein { min-height: 150px; }
+  .arena-klein .arena-reihe { gap: 0.4rem; }
+  .einlog-info { text-align: center; font-size: 0.95rem; color: var(--grau); }
+  .serie-kopf { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+  .serie-kopf .nr { font-weight: 800; color: var(--gold); }
 </style>
 </head>
 <body>
@@ -72,7 +80,10 @@
   </div>
 </div>
 
-<script src="/socket.io/socket.io.js"></script>
+<!-- Socket.IO nur im Schulzimmer; im Internet-Betrieb fehlt die Datei und die Verbindung laeuft ueber HTTP. -->
+<script src="/socket.io/socket.io.js" onerror="window.WL_OHNE_SOCKET=true"></script>
+<script src="../shared/verbindung.js"></script>
+<script src="../shared/arena.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

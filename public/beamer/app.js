@@ -11,6 +11,9 @@
   let letzterStand = null;
   let info = null;
   let sigAnsicht = null;
+  let arenaPhase = null;       // letzte gezeichnete Phase
+  let lichterTimer = null;
+  let arenaTimer = null;
 
   const paramId = () => {
     const p = new URLSearchParams(location.search);
@@ -64,7 +67,11 @@
   }
 
   function verbinde() {
-    socket = io({ transports: ['websocket', 'polling'] });
+    socket = WLVerbindung.beamer({
+      online: Boolean(window.WL_ONLINE) || Boolean(window.WL_OHNE_SOCKET),
+      gameId: spielId,
+      token: token(),
+    });
     socket.on('connect', () => {
       socket.emit('beamer:anmelden', { gameId: spielId, token: token() }, (res) => {
         if (!res?.ok) {
@@ -82,9 +89,23 @@
     letzterStand = b;
     // Toene nur bei echten Ereignissen
     if (alt && b.settings.soundOnBeamer && toene.istAn()) {
-      if (b.game.status === 'lobby' && b.playerCount > alt.playerCount) toene.beitritt();
-      if (alt.game.status === 'lobby' && b.game.status === 'playing') toene.start();
-      if (b.done > alt.done) toene.fertig();
+      if (b.arena) {
+        const neu = b.arena.phase;
+        const vorher = alt.arena?.phase;
+        if (neu !== vorher) {
+          if (neu === 'locked') toene.spannung();
+          if (neu === 'reveal_arena') {
+            const c = b.arena.counts ?? {};
+            if (c.correct > 0) toene.richtig();
+            if (c.wrong > 0) setTimeout(() => toene.falsch(), c.correct > 0 ? 450 : 0);
+          }
+          if (neu === 'finale') toene.champion();
+        }
+      } else {
+        if (b.game.status === 'lobby' && b.playerCount > alt.playerCount) toene.beitritt();
+        if (alt.game.status === 'lobby' && b.game.status === 'playing') toene.start();
+        if (b.done > alt.done) toene.fertig();
+      }
     }
     zeichne(b);
   }
@@ -118,6 +139,7 @@
 
   function zeichne(b, erzwingen = false) {
     if (!b) return;
+    if (b.arena) return zeichneArena(b, erzwingen);
     // Nur neu zeichnen, wenn sich etwas geaendert hat - sonst flackert der Beamer.
     const sig = JSON.stringify([b.game.status, b.playerCount, b.names, b.perStep, b.done,
       b.hardest?.qid ?? null, b.settings.showHardestQuestion, toene.istAn()]);
@@ -126,6 +148,215 @@
     if (b.game.status === 'lobby') zeichneLobby(b);
     else zeichneLeiter(b);
     knoepfeBinden();
+  }
+
+  // ================= Modus «Herausforderer» =================
+
+  function stoppArenaTimer() {
+    if (arenaTimer) clearInterval(arenaTimer);
+    arenaTimer = null;
+  }
+
+  function arenaKopf(a) {
+    const raus = a.totalCount - a.aliveCount;
+    return `<div class="arena-kopf">
+      <span class="marke">Die Wissensleiter</span>
+      <span class="stufe">Frage ${a.step} von ${a.totalSteps}</span>
+      <span>· <span class="gross">${a.points}</span> Punkte</span>
+      <span>· noch <span class="gross">${a.aliveCount}</span> von ${a.totalCount} im Spiel</span>
+      ${raus > 0 ? `<span class="hinweis">· ${raus} ausgeschieden</span>` : ''}
+      <span class="rechts titel">${WLArena.esc(WLArena.PHASEN_TITEL[a.phase] ?? '')}</span>
+    </div>`;
+  }
+
+  /** Zähler und Zeitbalken laufen weiter, ohne die Ansicht neu zu bauen. */
+  function arenaAuffrischen(a) {
+    const z = document.getElementById('einlogZaehler');
+    if (z) z.textContent = `${a.lockedCount} / ${a.aliveCount}`;
+    const kopf = document.getElementById('arenaKopf');
+    if (kopf) kopf.innerHTML = arenaKopf(a);
+  }
+
+  function arenaZeitBalken(a) {
+    if (!a.timeLimit) return '';
+    return `<div class="timer-balken" style="height:14px"><div class="timer-fuellung" id="arenaFuellung"></div></div>`;
+  }
+
+  function starteArenaTimer(a) {
+    stoppArenaTimer();
+    const fuellung = document.getElementById('arenaFuellung');
+    if (!fuellung || !a.timeLimit) return;
+    const limit = a.timeLimit * 1000;
+    const ende = Date.now() + (a.remainingMs ?? limit);
+    const tick = () => {
+      const uebrig = Math.max(0, ende - Date.now());
+      const anteil = Math.max(0, Math.min(1, uebrig / limit));
+      fuellung.style.width = `${anteil * 100}%`;
+      fuellung.classList.toggle('knapp', anteil < 0.25);
+      if (uebrig <= 0) stoppArenaTimer();
+    };
+    tick();
+    arenaTimer = setInterval(tick, 200);
+  }
+
+  function zeichneArena(b, erzwingen) {
+    const a = b.arena;
+    const sig = JSON.stringify([a.phase, a.step, a.question?.qid ?? null, a.avatare.length,
+      a.counts, a.paused, toene.istAn(), b.game.status]);
+    if (!erzwingen && sig === sigAnsicht) { arenaAuffrischen(a); return; }
+    sigAnsicht = sig;
+    stoppArenaTimer();
+    if (lichterTimer) { clearTimeout(lichterTimer); lichterTimer = null; }
+
+    if (b.game.status === 'lobby') zeichneArenaLobby(b, a);
+    else if (a.phase === 'question' || a.phase === 'locked') zeichneArenaFrage(b, a);
+    else if (a.phase === 'reveal_answer') zeichneArenaAufloesung(b, a);
+    else if (a.phase === 'finale' || b.game.status === 'ended') zeichneArenaFinale(b, a);
+    else zeichneArenaTribuene(b, a);
+
+    arenaPhase = a.phase;
+    knoepfeBinden();
+    if (a.phase === 'question') starteArenaTimer(a);
+  }
+
+  function zeichneArenaLobby(b, a) {
+    buehne.innerHTML = `
+      ${kopf(b)}
+      <div class="inhalt">
+        <div class="qr-spalte">
+          <img id="qrBild" alt="QR-Code zum Mitspielen" src="">
+          <div class="code-label">Spielcode</div>
+          <div class="code">${esc(b.game.code)}</div>
+          <div class="url">${esc(info?.joinUrl ?? '')}</div>
+        </div>
+        <div class="namen-spalte">
+          <div class="zeile">
+            <h2 style="color:var(--gold);margin:0">Die Herausforderer</h2>
+            <span class="zaehler rechts">${a.avatare.length}</span>
+          </div>
+          ${WLArena.arena(a.avatare, { auftritt: true, maxBreite: 150 })}
+          <p class="hinweis">QR-Code scannen, Namen eingeben, Avatar wählen – dann «Bereit!».</p>
+        </div>
+      </div>
+      ${fuss(b)}`;
+    ladeQr();
+  }
+
+  function zeichneArenaTribuene(b, a) {
+    const auftritt = a.phase === 'round_intro';
+    const lichtshow = a.phase === 'reveal_arena';
+    const meldung = lichtshow
+      ? (a.keepAll
+        ? '<div class="arena-meldung">Alle falsch – alle bleiben im Spiel!</div>'
+        : `<div class="arena-meldung"><span style="color:#4ee29b">${a.counts?.correct ?? 0} richtig</span>
+             · <span style="color:#ff8f84">${a.counts?.wrong ?? 0} raus</span></div>`)
+      : (auftritt ? '<div class="arena-meldung">Auftritt der Herausforderer</div>' : '');
+
+    buehne.innerHTML = `
+      <div id="arenaKopf">${arenaKopf(a)}</div>
+      <div class="inhalt" style="margin-top:1vh">
+        ${WLArena.arena(a.avatare, {
+    auftritt,
+    scheinwerfer: lichtshow,
+    lichterAn: false,
+    kopf: meldung,
+  })}
+      </div>
+      ${fuss(b)}`;
+
+    // Erst der Suchscheinwerfer, dann gehen die Lichter an.
+    if (lichtshow) {
+      const feld = buehne.querySelector('.arena');
+      lichterTimer = setTimeout(() => { feld?.classList.add('lichter-an'); }, 1800);
+    }
+  }
+
+  function zeichneArenaFrage(b, a) {
+    const q = a.question;
+    const gesperrt = a.phase === 'locked';
+    buehne.innerHTML = `
+      <div id="arenaKopf">${arenaKopf(a)}</div>
+      <div class="inhalt" style="margin-top:1vh">
+        <div class="arena-frage">
+          ${arenaZeitBalken(a)}
+          <div class="text">${esc(q?.text ?? '')}</div>
+          <div class="arena-antworten">
+            ${(q?.answers ?? []).map((x) => `<div class="hex"><span class="hex-inner">
+              <span class="hex-letter">${x.letter}</span>
+              <span class="hex-text">${esc(x.text)}</span></span></div>`).join('')}
+          </div>
+          ${gesperrt ? '<div class="arena-meldung">Die Antworten sind eingeloggt …</div>' : ''}
+        </div>
+        <div class="arena-seite">
+          <div class="code-label">eingeloggt</div>
+          <div class="einlog-zaehler" id="einlogZaehler">${a.lockedCount} / ${a.aliveCount}</div>
+          <p class="hinweis" style="text-align:center">Keine Namen, keine Verteilung –
+          erst bei der Auflösung.</p>
+          ${a.paused ? '<div class="arena-meldung">Pause</div>' : ''}
+        </div>
+      </div>
+      ${fuss(b)}`;
+  }
+
+  function zeichneArenaAufloesung(b, a) {
+    const q = a.question;
+    const r = a.reveal ?? {};
+    const vert = r.distribution;
+    const max = vert ? Math.max(1, ...vert) : 1;
+    buehne.innerHTML = `
+      <div id="arenaKopf">${arenaKopf(a)}</div>
+      <div class="inhalt" style="margin-top:1vh">
+        <div class="arena-frage">
+          <div class="text">${esc(q?.text ?? '')}</div>
+          <div class="arena-antworten">
+            ${(q?.answers ?? []).map((x) => `<div class="hex${x.index === r.correctIndex ? ' richtig' : ''}">
+              <span class="hex-inner">
+                <span class="hex-letter">${x.letter}</span>
+                <span class="hex-text">${esc(x.text)}</span>
+                ${x.index === r.correctIndex ? '<span class="hex-zeichen">✓</span>' : ''}
+              </span></div>`).join('')}
+          </div>
+          ${r.explanation ? `<div class="erklaerung karte">${esc(r.explanation)}</div>` : ''}
+        </div>
+        <div class="arena-seite">
+          <div class="arena-meldung " style="text-align:center">
+            ${a.keepAll ? 'Alle falsch –<br>alle bleiben!' : `${a.counts?.correct ?? 0} richtig<br>
+              <span style="color:#ff8f84">${a.counts?.wrong ?? 0} raus</span>`}
+          </div>
+          ${vert ? `<div class="vert-balken">${vert.map((n, i) => `<div>
+            <span>${n}</span>
+            <div class="saeule${i === r.correctIndex ? ' richtig' : ''}"
+                 style="height:${Math.round((n / max) * 100)}px"></div>
+            <span>${'ABCD'[i]}</span></div>`).join('')}</div>` : ''}
+        </div>
+      </div>
+      ${fuss(b)}`;
+  }
+
+  function zeichneArenaFinale(b, a) {
+    const f = a.finale ?? { champions: [], raus: [] };
+    const champions = f.champions.map((c) => ({ ...c, alive: true, licht: 'gold' }));
+    buehne.innerHTML = `
+      <div id="arenaKopf">${arenaKopf(a)}</div>
+      <div class="inhalt" style="margin-top:1vh">
+        ${WLArena.arena(champions, {
+    lichterAn: true,
+    konfetti: champions.length > 0,
+    maxBreite: 230,
+    kopf: champions.length
+      ? `<div class="arena-meldung">${champions.length === 1 ? 'Champion' : 'Champions'} der Wissensleiter</div>`
+      : '<div class="arena-meldung rot">Niemand hat die Leiter geschafft.</div>',
+  })}
+        <div class="arena-seite" style="flex:0 0 28%">
+          <div class="karte finale-liste" style="width:100%">
+            <h2>Ausgeschieden auf Stufe</h2>
+            ${f.raus.length === 0 ? '<p class="hinweis">Niemand – alle sind durchgekommen.</p>' : ''}
+            ${f.raus.map((e) => `<p><strong style="color:var(--gold)">Stufe ${e.step}</strong>
+              <span class="hinweis">(${e.points} P)</span>: ${esc(e.namen.join(', '))}</p>`).join('')}
+          </div>
+        </div>
+      </div>
+      ${fuss(b)}`;
   }
 
   function zeichneLobby(b) {

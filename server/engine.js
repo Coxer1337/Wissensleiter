@@ -1,31 +1,54 @@
 // Laufende Spiele: Zustand, Server-Timer, Joker, Protokoll.
 // Die eigentlichen Regeln stehen in game.js, die Noten in grading.js.
-import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
 import * as db from './db.js';
 import * as G from './game.js';
-import { TOTAL_STEPS, blockOfStep, defaultSettings } from './defaults.js';
+import * as A from './arena.js';
+import * as S from './series.js';
+import * as arenaloop from './arenaloop.js';
+import { TOTAL_STEPS, blockOfStep, defaultSettings, MODES } from './defaults.js';
 import { evaluatePlayer, pointsForStep } from './grading.js';
+import {
+  bus, pool, invalidatePool, questionById, settingsOf, isSynchron,
+  emitPlayer, emitGame, emitArena,
+} from './runtime.js';
 
-export const bus = new EventEmitter();
+export { bus, invalidatePool };
 
-const timers = new Map();      // playerId -> Timeout
-const poolCache = new Map();   // setId -> questions
+const timers = new Map();        // playerId -> Timeout (Frage-Frist)
+const seriesTimers = new Map();  // playerId -> Timeout (Pause zwischen zwei Serien)
 const questionStart = new Map(); // playerId -> ms (für die Zeitmessung)
 
 // ---------- Hilfen ----------
 
-function pool(setId) {
-  if (!poolCache.has(setId)) poolCache.set(setId, db.getQuestions(setId));
-  return poolCache.get(setId);
+/** Übt diese Person (eigener Modus «Training» oder Training im Herausforderer-Spiel)? */
+function isTrainingPlayer(g, p) {
+  return g.mode === 'training' || p?.state?.arena?.role === A.ROLE.TRAINING;
 }
 
-export function invalidatePool(setId) {
-  poolCache.delete(setId);
+/**
+ * Einstellungen für eine einzelne Person. Im Herausforderer-Spiel gelten für
+ * Übende die Trainingsregeln, aber die Zeiten des Spiels.
+ */
+function settingsForPlayer(g, p) {
+  const basis = settingsOf(g);
+  if (!isSynchron(g) || p?.state?.arena?.role !== A.ROLE.TRAINING) return basis;
+  return {
+    ...defaultSettings('training'),
+    mode: 'training',
+    ladder: basis.ladder,
+    safetySteps: basis.safetySteps,
+    timerEnabled: basis.timerEnabled,
+    timeLimits: basis.timeLimits,
+    grade: basis.grade,
+    jokersEnabled: basis.jokersEnabled,
+  };
 }
 
-function questionById(setId, qid) {
-  return pool(setId).find((q) => q.id === qid) ?? null;
+function clearSeriesTimer(playerId) {
+  const t = seriesTimers.get(playerId);
+  if (t) clearTimeout(t);
+  seriesTimers.delete(playerId);
 }
 
 function newCode() {
@@ -44,10 +67,6 @@ export function gameByCode(code) {
   return db.hydrateGame(db.getGameByCode(code));
 }
 
-function settingsOf(g) {
-  return { ...defaultSettings(g.mode), ...g.settings, mode: g.mode };
-}
-
 function clearTimer(playerId) {
   const t = timers.get(playerId);
   if (t) clearTimeout(t);
@@ -62,14 +81,6 @@ function armTimer(playerId, deadline) {
     timers.delete(playerId);
     try { resolveTimeout(playerId); } catch (err) { console.error('Timer-Fehler:', err); }
   }, delay));
-}
-
-function emitPlayer(playerId) {
-  bus.emit('player', playerId);
-}
-
-function emitGame(gameId) {
-  bus.emit('game', gameId);
 }
 
 // ---------- Spiel anlegen und steuern ----------
@@ -96,6 +107,11 @@ export function updateSettings(gameId, patch) {
 export function startGame(gameId) {
   const g = game(gameId);
   if (!g) throw new Error('Spiel nicht gefunden.');
+  if (isSynchron(g)) {
+    arenaloop.start(gameId);
+    emitGame(gameId);
+    return game(gameId);
+  }
   db.setGameStatus(gameId, 'playing');
   db.logEvent({ gameId, type: 'spiel_gestartet' });
   for (const p of db.listPlayers(gameId)) {
@@ -109,6 +125,12 @@ export function pauseGame(gameId) {
   const g = game(gameId);
   if (!g || g.status !== 'playing') return game(gameId);
   db.setGameStatus(gameId, 'paused');
+  if (isSynchron(g)) {
+    arenaloop.pause(gameId);
+    db.logEvent({ gameId, type: 'spiel_pausiert' });
+    emitGame(gameId);
+    return game(gameId);
+  }
   const now = Date.now();
   for (const p of db.listPlayers(gameId)) {
     clearTimer(p.id);
@@ -129,6 +151,12 @@ export function resumeGame(gameId) {
   const g = game(gameId);
   if (!g || g.status !== 'paused') return game(gameId);
   db.setGameStatus(gameId, 'playing');
+  if (isSynchron(g)) {
+    arenaloop.resume(gameId);
+    db.logEvent({ gameId, type: 'spiel_fortgesetzt' });
+    emitGame(gameId);
+    return game(gameId);
+  }
   const now = Date.now();
   for (const p of db.listPlayers(gameId)) {
     const cur = p.state.current;
@@ -148,9 +176,19 @@ export function resumeGame(gameId) {
 export function endGame(gameId) {
   const g = game(gameId);
   if (!g) return null;
+  if (isSynchron(g)) {
+    for (const p of db.listPlayers(gameId)) { clearTimer(p.id); clearSeriesTimer(p.id); }
+    arenaloop.end(gameId);
+    db.setGameStatus(gameId, 'ended');
+    db.logEvent({ gameId, type: 'spiel_beendet' });
+    for (const p of db.listPlayers(gameId)) emitPlayer(p.id);
+    emitGame(gameId);
+    return game(gameId);
+  }
   const settings = settingsOf(g);
   for (const p of db.listPlayers(gameId)) {
     clearTimer(p.id);
+    clearSeriesTimer(p.id);
     if (!G.isEnded(p.state)) {
       // Laufende Spiele werden als Ausstieg gewertet: die Punkte bleiben erhalten.
       p.state.status = G.STATUS.AUSGESTIEGEN;
@@ -196,9 +234,15 @@ export function joinGame({ code, name, token = null }) {
 function insertPlayer(g, name) {
   const settings = settingsOf(g);
   const state = G.createPlayerState(settings);
+  if (isSynchron(g)) state.arena = A.createArenaPlayer({ role: A.roleForJoin(g.status) });
   const newToken = crypto.randomUUID();
   const playerId = db.createPlayer({ gameId: g.id, name, token: newToken, state });
   db.logEvent({ gameId: g.id, playerId, type: 'beigetreten', payload: { name } });
+  if (isSynchron(g)) {
+    emitArena(g.id);
+    emitGame(g.id);
+    return { token: newToken, playerId, gameId: g.id };
+  }
   if (g.status === 'playing') beginPlayer(playerId);
   emitGame(g.id);
   return { token: newToken, playerId, gameId: g.id };
@@ -210,6 +254,11 @@ export function reconnect(token) {
   const g = game(p.gameId);
   if (!g) throw Object.assign(new Error('Spiel nicht gefunden.'), { code: 'unbekannt' });
   db.setPlayerConnected(p.id, true);
+  if (isSynchron(g) && !isTrainingPlayer(g, p)) {
+    arenaloop.rearm(p.gameId);
+    emitArena(p.gameId);
+    return { token, playerId: p.id, gameId: p.gameId };
+  }
   // Timer nach einem Neuladen oder Serverstart wieder scharf machen.
   const cur = p.state.current;
   if (g.status === 'playing' && cur?.deadline) {
@@ -236,8 +285,9 @@ function beginPlayer(playerId) {
   const p = db.getPlayer(playerId);
   if (!p) return;
   const g = game(p.gameId);
-  const settings = settingsOf(g);
+  const settings = settingsForPlayer(g, p);
   p.state.reveal = null;
+  ensureSeries(g, p, settings);
   const next = G.toNextPhase({ ...p.state, status: G.STATUS.RUECKMELDUNG }, settings);
   p.state.status = next.status;
   db.savePlayerState(playerId, p.state);
@@ -245,17 +295,57 @@ function beginPlayer(playerId) {
   else { emitPlayer(playerId); emitGame(p.gameId); }
 }
 
+/** Serienplan anlegen, falls im Training noch keiner da ist. */
+function ensureSeries(g, p, settings) {
+  if (!settings.endlessSeries) return;
+  const serie = p.state.seriesState ?? S.createSeriesState();
+  p.state.history = p.state.history ?? S.createHistory();
+  if ((serie.plan ?? []).length > 0) { p.state.seriesState = serie; return; }
+  const { plan } = S.buildSeriesPlan({
+    pool: pool(g.setId),
+    history: p.state.history,
+    excludeIds: isSynchron(g) ? arenaloop.lockedQuestionIds(g) : [],
+  });
+  p.state.seriesState = { ...serie, plan };
+}
+
+/**
+ * Frage für die nächste Stufe wählen. Im Training nach Vorrang (neu, früher
+ * falsch, Wiederholung) und ohne die Fragen, die im Herausforderer-Spiel noch
+ * kommen. Sonst wie bisher über game.js.
+ */
+function pickFor(g, p, settings) {
+  const questions = pool(g.setId);
+  if (!isTrainingPlayer(g, p)) {
+    return G.pickQuestion({ pool: questions, step: p.state.step, seenIds: p.state.seenQuestionIds });
+  }
+  const gesperrt = isSynchron(g) ? arenaloop.lockedQuestionIds(g) : [];
+  const serie = p.state.seriesState ?? S.createSeriesState();
+  const verlauf = p.state.history ?? S.createHistory();
+  const gestellt = new Set(serie.asked ?? []);
+  const geplant = (serie.plan ?? [])[p.state.step - 1] ?? null;
+
+  if (geplant && !gestellt.has(geplant) && !gesperrt.includes(geplant)) {
+    const q = questions.find((x) => x.id === geplant);
+    if (q) return { question: q, fromStep: q.step, fallback: false, repeated: (verlauf.seen ?? []).includes(q.id) };
+  }
+  const { question, gruppe } = S.pickForStep({
+    pool: questions, step: p.state.step, history: verlauf, excludeIds: [...gesperrt, ...gestellt],
+  });
+  if (question) {
+    return { question, fromStep: question.step, fallback: false, repeated: gruppe === 'wiederholung' };
+  }
+  const frei = gesperrt.length ? questions.filter((q) => !gesperrt.includes(q.id)) : questions;
+  return G.pickQuestion({ pool: frei, step: p.state.step, seenIds: p.state.seenQuestionIds });
+}
+
 function deliverQuestion(playerId) {
   const p = db.getPlayer(playerId);
   if (!p) return;
   const g = game(p.gameId);
-  const settings = settingsOf(g);
-  const questions = pool(g.setId);
-  const picked = G.pickQuestion({
-    pool: questions,
-    step: p.state.step,
-    seenIds: p.state.seenQuestionIds,
-  });
+  const settings = settingsForPlayer(g, p);
+  ensureSeries(g, p, settings);
+  const picked = pickFor(g, p, settings);
   if (!picked.question) {
     // Kein Fragenmaterial: Spieler als fertig markieren statt hängen zu lassen.
     p.state.status = G.STATUS.AUSGESTIEGEN;
@@ -285,6 +375,12 @@ function deliverQuestion(playerId) {
   p.state.reveal = null;
   p.state.status = G.STATUS.FRAGE;
   if (!p.state.seenQuestionIds.includes(q.id)) p.state.seenQuestionIds.push(q.id);
+  if (settings.endlessSeries) {
+    const serie = p.state.seriesState ?? S.createSeriesState();
+    if (!(serie.asked ?? []).includes(q.id)) {
+      p.state.seriesState = { ...serie, asked: [...(serie.asked ?? []), q.id] };
+    }
+  }
   if (picked.fallback) p.state.fallbackQuestions = (p.state.fallbackQuestions ?? 0) + 1;
   db.savePlayerState(playerId, p.state);
   questionStart.set(playerId, now);
@@ -303,6 +399,7 @@ export function answer(playerId, displayIndex) {
   const p = db.getPlayer(playerId);
   if (!p) return null;
   const g = game(p.gameId);
+  if (isSynchron(g) && !isTrainingPlayer(g, p)) return arenaloop.answer(playerId, displayIndex);
   if (g.status !== 'playing') return view(playerId);
   const cur = p.state.current;
   if (p.state.status !== G.STATUS.FRAGE || !cur) return view(playerId);
@@ -321,7 +418,7 @@ function resolveTimeout(playerId) {
 function resolve(playerId, { displayIndex, timedOut }) {
   const p = db.getPlayer(playerId);
   const g = game(p.gameId);
-  const settings = settingsOf(g);
+  const settings = settingsForPlayer(g, p);
   const cur = p.state.current;
   const q = questionById(g.setId, cur.qid);
   clearTimer(playerId);
@@ -347,6 +444,13 @@ function resolve(playerId, { displayIndex, timedOut }) {
   });
 
   const { state, outcome } = G.applyAnswer(p.state, { correct, timedOut }, settings);
+
+  // Training: Verlauf und erster Versuch pro Stufe nachführen.
+  if (isTrainingPlayer(g, p)) {
+    state.history = S.noteAnswer(p.state.history ?? S.createHistory(), q.id, correct);
+    state.seriesState = S.noteFirstTry(state.seriesState ?? S.createSeriesState(), cur.askedStep, correct);
+  }
+
   const correctDisplay = G.correctDisplayIndex(q, cur.order);
   state.reveal = {
     correctIndex: correctDisplay,
@@ -367,6 +471,13 @@ function resolve(playerId, { displayIndex, timedOut }) {
     longExplanation: Boolean(settings.longExplanation),
   };
   state.current = null;
+
+  // Training ohne Ende: nach Stufe 15 kommt die Zusammenfassung, nicht der Schluss.
+  if (outcome.finished && settings.endlessSeries) {
+    state.status = G.STATUS.RUECKMELDUNG;
+    state.reveal = { ...state.reveal, finished: false, seriesDone: true };
+  }
+
   db.savePlayerState(playerId, state);
   questionStart.delete(playerId);
 
@@ -381,8 +492,10 @@ export function cont(playerId) {
   if (!p) return null;
   const g = game(p.gameId);
   if (g.status !== 'playing') return view(playerId);
+  if (p.state.status === G.STATUS.SERIE) return nextSeries(playerId);
   if (p.state.status !== G.STATUS.RUECKMELDUNG) return view(playerId);
-  const settings = settingsOf(g);
+  const settings = settingsForPlayer(g, p);
+  if (p.state.reveal?.seriesDone && settings.endlessSeries) return showSeriesSummary(playerId);
   const next = G.toNextPhase(p.state, settings);
   p.state.status = next.status;
   p.state.reveal = null;
@@ -408,7 +521,7 @@ export function cashOut(playerId) {
   const p = db.getPlayer(playerId);
   if (!p) return null;
   const g = game(p.gameId);
-  const settings = settingsOf(g);
+  const settings = settingsForPlayer(g, p);
   if (G.isEnded(p.state)) return view(playerId);
   clearTimer(playerId);
   const { state, outcome } = G.applyCashOut(p.state, settings);
@@ -427,7 +540,11 @@ export function useJoker(playerId, type) {
   const p = db.getPlayer(playerId);
   if (!p) return { ok: false, reason: 'unbekannt' };
   const g = game(p.gameId);
-  const settings = settingsOf(g);
+  if (isSynchron(g) && !isTrainingPlayer(g, p)) return arenaloop.useJoker(playerId, type);
+  const settings = settingsForPlayer(g, p);
+  if (Array.isArray(settings.jokerTypes) && !settings.jokerTypes.includes(type)) {
+    return { ok: false, reason: 'joker_in_diesem_modus_nicht', view: view(playerId) };
+  }
   const cur = p.state.current;
   if (g.status !== 'playing' || p.state.status !== G.STATUS.FRAGE || !cur) {
     return { ok: false, reason: 'keine_offene_frage', view: view(playerId) };
@@ -471,6 +588,164 @@ export function logLeave(playerId, info = {}) {
     payload: { qid: p.state.current?.qid ?? null, step: p.state.current?.askedStep ?? p.state.step, ...info },
   });
   emitGame(p.gameId);
+}
+
+// ---------- Training ohne Ende ----------
+
+/** Wie lange die Zusammenfassung zwischen zwei Serien stehen bleibt. */
+export const SERIE_PAUSE_MS = 5000;
+
+/** Serie abschliessen und die Zusammenfassung zeigen. */
+function showSeriesSummary(playerId) {
+  const p = db.getPlayer(playerId);
+  if (!p) return null;
+  const g = game(p.gameId);
+  const { seriesState, summary } = S.finishSeries(p.state.seriesState ?? S.createSeriesState());
+  p.state.seriesState = seriesState;
+  p.state.status = G.STATUS.SERIE;
+  p.state.reveal = null;
+  p.state.current = null;
+  p.state.seriesSummary = {
+    ...summary,
+    sessionCorrect: seriesState.sessionCorrect,
+    sessionTotal: seriesState.sessionTotal,
+    startsAt: Date.now() + SERIE_PAUSE_MS,
+  };
+  db.savePlayerState(playerId, p.state);
+  db.logEvent({ gameId: g.id, playerId, type: 'serie_fertig', payload: summary });
+
+  clearSeriesTimer(playerId);
+  seriesTimers.set(playerId, setTimeout(() => {
+    seriesTimers.delete(playerId);
+    try { nextSeries(playerId); } catch (err) { console.error('Serien-Timer:', err); }
+  }, SERIE_PAUSE_MS));
+
+  emitPlayer(playerId);
+  emitGame(g.id);
+  return view(playerId);
+}
+
+/** Nächste Serie starten: 15 neue Fragen, wieder von Stufe 1 an. */
+export function nextSeries(playerId) {
+  const p = db.getPlayer(playerId);
+  if (!p) return null;
+  const g = game(p.gameId);
+  if (!g || g.status !== 'playing') return view(playerId);
+  if (p.state.status !== G.STATUS.SERIE) return view(playerId);
+  clearSeriesTimer(playerId);
+  const settings = settingsForPlayer(g, p);
+  const { plan } = S.buildSeriesPlan({
+    pool: pool(g.setId),
+    history: p.state.history ?? S.createHistory(),
+    excludeIds: isSynchron(g) ? arenaloop.lockedQuestionIds(g) : [],
+  });
+  p.state.seriesState = S.startNextSeries(p.state.seriesState ?? S.createSeriesState(), plan);
+  p.state.step = 1;
+  p.state.completedStep = 0;
+  p.state.hearts = settings.unlimitedHearts ? null : (settings.hearts ?? 3);
+  p.state.status = G.STATUS.FRAGE;
+  p.state.seriesSummary = null;
+  p.state.reveal = null;
+  db.savePlayerState(playerId, p.state);
+  db.logEvent({ gameId: g.id, playerId, type: 'serie_start', payload: { serie: p.state.seriesState.series } });
+  deliverQuestion(playerId);
+  return view(playerId);
+}
+
+/**
+ * Fälliges nachholen, bevor eine Anfrage beantwortet wird.
+ *
+ * Im Schulzimmer erledigen das Server-Timer: Läuft die Zeit einer Frage ab,
+ * meldet sich der Server von selbst. Im Internet-Betrieb (Vercel) gibt es
+ * zwischen zwei Anfragen kein laufendes Programm – also schaut der Server bei
+ * jeder Anfrage nach, was inzwischen fällig geworden wäre.
+ */
+export function aufholen(playerId) {
+  const p = db.getPlayer(playerId);
+  if (!p) return;
+  const g = game(p.gameId);
+  if (!g || g.status !== 'playing') return;
+
+  if (isSynchron(g)) { arenaloop.rearm(g.id); return; }
+
+  const jetzt = Date.now();
+  const cur = p.state.current;
+  if (cur?.deadline && cur.deadline <= jetzt) { resolveTimeout(playerId); return; }
+
+  const z = p.state.seriesSummary;
+  if (p.state.status === G.STATUS.SERIE && z?.startsAt && z.startsAt <= jetzt) nextSeries(playerId);
+}
+
+/** Dasselbe für ein ganzes Spiel (Lehrer-Dashboard und Beamer). */
+export function aufholenSpiel(gameId) {
+  const g = game(gameId);
+  if (!g || g.status !== 'playing') return;
+  if (isSynchron(g)) { arenaloop.rearm(gameId); return; }
+  for (const p of db.listPlayers(gameId)) {
+    try { aufholen(p.id); } catch (err) { console.error('Nachholen fehlgeschlagen:', err); }
+  }
+}
+
+// ---------- Herausforderer: Rolle, Avatar, Phasen ----------
+
+/** Eine Phase weiter (Knopf «Weiter» der Lehrperson). */
+export function advanceArena(gameId) {
+  const g = game(gameId);
+  if (!g || !isSynchron(g)) return null;
+  const state = arenaloop.advance(gameId, { grund: 'lehrperson' });
+  emitGame(gameId);
+  return state;
+}
+
+export function arenaAvatarOptions(gameId, playerId = null) {
+  return arenaloop.avatarAuswahl(gameId, playerId);
+}
+
+export function setArenaAvatar(playerId, avatar) {
+  const res = arenaloop.setAvatar(playerId, avatar);
+  if (res.ok) {
+    const p = db.getPlayer(playerId);
+    if (p) emitGame(p.gameId);
+  }
+  return { ...res, view: view(playerId) };
+}
+
+/** Nach dem Ausscheiden oder bei spätem Beitritt: «zuschauen» oder «training». */
+export function chooseArenaRole(playerId, wahl) {
+  const p = db.getPlayer(playerId);
+  if (!p) return null;
+  const g = game(p.gameId);
+  if (!g || !isSynchron(g)) return view(playerId);
+  if (wahl === 'training') {
+    arenaloop.setRole(playerId, A.ROLE.TRAINING);
+    return startTrainingFor(playerId);
+  }
+  arenaloop.setRole(playerId, A.ROLE.ZUSCHAUER);
+  emitPlayer(playerId);
+  emitGame(p.gameId);
+  return view(playerId);
+}
+
+/** Im laufenden Herausforderer-Spiel ins Training wechseln, ohne neu beizutreten. */
+function startTrainingFor(playerId) {
+  const p = db.getPlayer(playerId);
+  if (!p) return null;
+  const g = game(p.gameId);
+  const settings = settingsForPlayer(g, p);
+  const frisch = G.createPlayerState(settings);
+  p.state = {
+    ...frisch,
+    arena: p.state.arena,
+    history: p.state.history ?? S.createHistory(),
+    seriesState: S.createSeriesState(),
+    seenQuestionIds: p.state.seenQuestionIds ?? [],
+    status: G.STATUS.WARTEN,
+  };
+  db.savePlayerState(playerId, p.state);
+  db.logEvent({ gameId: g.id, playerId, type: 'training_gestartet' });
+  beginPlayer(playerId);
+  emitGame(g.id);
+  return view(playerId);
 }
 
 // ---------- Abschluss ----------
@@ -524,6 +799,7 @@ function finalize(playerId, settings, meta = {}) {
     settings,
   });
   const result = {
+    ...(p.result?.fromArena ? p.result : {}),
     ...evaluation,
     status: p.state.status,
     hearts: p.state.hearts,
@@ -536,6 +812,24 @@ function finalize(playerId, settings, meta = {}) {
     reason: meta.reason ?? null,
     finishedAt: new Date().toISOString(),
   };
+  if (p.result?.fromArena) {
+    // Wer im Herausforderer-Spiel weitergeübt hat, behält sein Spielresultat;
+    // das Training kommt als eigener Abschnitt dazu und zählt nicht zur Note.
+    const trainingTeil = {
+      serien: p.state.seriesState?.log ?? [],
+      sessionCorrect: p.state.seriesState?.sessionCorrect ?? 0,
+      sessionTotal: p.state.seriesState?.sessionTotal ?? 0,
+    };
+    db.savePlayerResult(playerId, { ...p.result, training: trainingTeil, countsForGrade: p.result.countsForGrade });
+    return { ...p.result, training: trainingTeil };
+  }
+  if (settings.endlessSeries) {
+    result.training = {
+      serien: p.state.seriesState?.log ?? [],
+      sessionCorrect: p.state.seriesState?.sessionCorrect ?? 0,
+      sessionTotal: p.state.seriesState?.sessionTotal ?? 0,
+    };
+  }
   db.savePlayerResult(playerId, result);
   return result;
 }
@@ -546,7 +840,8 @@ export function view(playerId) {
   const p = db.getPlayer(playerId);
   if (!p) return null;
   const g = game(p.gameId);
-  const settings = settingsOf(g);
+  if (isSynchron(g) && !isTrainingPlayer(g, p)) return arenaloop.playerView(playerId);
+  const settings = settingsForPlayer(g, p);
   const cur = p.state.current;
   const q = cur ? questionById(g.setId, cur.qid) : null;
 
@@ -579,12 +874,22 @@ export function view(playerId) {
       id: g.id, code: g.code, status: g.status, mode: g.mode,
       modeLabel: g.mode, showGrade: settings.showGrade,
       jokersEnabled: settings.jokersEnabled, jokerCost: settings.jokerCost,
+      jokerTypes: settings.jokerTypes ?? ['fifty', 'klasse', 'heft'],
       countsForGrade: settings.countsForGrade,
     },
     state: G.publicPlayerState(p.state, settings),
     question,
     reveal: p.state.reveal ?? null,
     result: p.result ?? null,
+    serie: settings.endlessSeries ? {
+      nummer: p.state.seriesState?.series ?? 1,
+      sessionCorrect: p.state.seriesState?.sessionCorrect ?? 0,
+      sessionTotal: p.state.seriesState?.sessionTotal ?? 0,
+      log: p.state.seriesState?.log ?? [],
+      pauseMs: SERIE_PAUSE_MS,
+    } : null,
+    seriesSummary: p.state.seriesSummary ?? null,
+    imHerausforderer: isSynchron(g),
     serverTime: Date.now(),
   };
 }
@@ -613,6 +918,19 @@ export function dashboard(gameId) {
       result: p.result,
       onQuestion: p.state.current?.qid ?? null,
       remainingMs: p.state.current?.deadline ? Math.max(0, p.state.current.deadline - Date.now()) : null,
+      avatar: p.avatar ?? null,
+      arena: p.state.arena ? {
+        role: p.state.arena.role,
+        alive: A.isInGame(p.state.arena),
+        eliminatedAtStep: p.state.arena.eliminatedAtStep ?? null,
+        eingeloggt: p.state.arena.lockedIndex !== null,
+        jokerUsed: Boolean(p.state.arena.jokerUsed),
+      } : null,
+      serie: p.state.seriesState ? {
+        nummer: p.state.seriesState.series,
+        sessionCorrect: p.state.seriesState.sessionCorrect ?? 0,
+        sessionTotal: p.state.seriesState.sessionTotal ?? 0,
+      } : null,
     };
   });
   return {
@@ -626,6 +944,7 @@ export function dashboard(gameId) {
       done: players.filter((p) => G.ENDED_STATUSES.includes(p.status)).length,
       connected: players.filter((p) => p.connected).length,
     },
+    arena: isSynchron(g) ? arenaloop.dashboardView(gameId) : null,
     serverTime: Date.now(),
   };
 }
@@ -655,6 +974,7 @@ export function beamer(gameId) {
     perStep,
     done,
     hardest: settings.showHardestQuestion ? hardestQuestion(gameId) : null,
+    arena: isSynchron(g) ? arenaloop.beamerView(gameId) : null,
     serverTime: Date.now(),
   };
 }
@@ -689,11 +1009,21 @@ export function hardestQuestion(gameId) {
 
 export function resetPlayer(gameId, playerId) {
   const g = game(gameId);
-  const settings = settingsOf(g);
+  const alt = db.getPlayer(playerId);
+  const settings = settingsForPlayer(g, alt);
   clearTimer(playerId);
+  clearSeriesTimer(playerId);
   const state = G.createPlayerState(settings);
+  if (isSynchron(g)) {
+    state.arena = A.createArenaPlayer({ role: A.roleForJoin(g.status) });
+  }
   db.resetPlayer(playerId, state);
   db.logEvent({ gameId, playerId, type: 'zurueckgesetzt' });
+  if (isSynchron(g)) {
+    emitArena(gameId);
+    emitGame(gameId);
+    return;
+  }
   if (g.status === 'playing') beginPlayer(playerId);
   emitPlayer(playerId);
   emitGame(gameId);
@@ -701,6 +1031,7 @@ export function resetPlayer(gameId, playerId) {
 
 export function removePlayer(gameId, playerId) {
   clearTimer(playerId);
+  clearSeriesTimer(playerId);
   db.logEvent({ gameId, playerId, type: 'entfernt' });
   bus.emit('kick', playerId);
   db.deletePlayer(playerId);
@@ -709,4 +1040,6 @@ export function removePlayer(gameId, playerId) {
 
 export function shutdownTimers() {
   for (const id of [...timers.keys()]) clearTimer(id);
+  for (const id of [...seriesTimers.keys()]) clearSeriesTimer(id);
+  arenaloop.shutdownTimers();
 }

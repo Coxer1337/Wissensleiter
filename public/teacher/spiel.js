@@ -58,9 +58,37 @@
             </div>
             <div class="zeile" style="margin-top:0.7rem">
               <label class="zeile" style="margin:0"><input type="checkbox" id="timerAn" checked> <span>Zeitlimit verwenden</span></label>
-              <label class="zeile" style="margin:0"><input type="checkbox" id="jokerAn" checked> <span>Joker erlauben</span></label>
+              <label class="zeile" style="margin:0"><input type="checkbox" id="jokerAn" checked> <span id="jokerAnLabel">Joker erlauben</span></label>
               <label class="zeile" style="margin:0"><input type="checkbox" id="noteSichtbar"> <span>Note für Lernende sichtbar</span></label>
               <label class="zeile" style="margin:0"><input type="checkbox" id="schwersteAn"> <span>«Schwierigste Frage» auf dem Beamer</span></label>
+            </div>
+          </details>
+
+          <details class="block" id="arenaBlock" hidden>
+            <summary>Einstellungen «Herausforderer»</summary>
+            <div class="zeile" style="margin-top:0.6rem; align-items:flex-end">
+              <div style="width:200px"><label for="tempoWahl">Tempo</label>
+                <select id="tempoWahl">
+                  <option value="manuell">Manuell – ich schalte weiter</option>
+                  <option value="automatisch">Automatisch – läuft von selbst</option>
+                </select></div>
+            </div>
+            <p class="hinweis" style="margin-top:0.4rem">Bei «Manuell» schaltet ein grosser Knopf
+            «Weiter» zur nächsten Phase, damit du zwischendurch erklären kannst. Die Frage selbst
+            und die Spannungspause laufen immer automatisch ab.</p>
+            <div class="zeile" style="margin-top:0.7rem">
+              <label class="zeile" style="margin:0"><input type="checkbox" id="alleFalsch" checked>
+                <span>Alle falsch – niemand scheidet aus</span></label>
+              <label class="zeile" style="margin:0"><input type="checkbox" id="verteilungAn" checked>
+                <span>Verteilung A–D bei der Auflösung</span></label>
+              <label class="zeile" style="margin:0"><input type="checkbox" id="ausgeschiedenAn" checked>
+                <span>Ausgeschiedene klein am Rand zeigen</span></label>
+            </div>
+            <div class="zeile" style="margin-top:0.7rem">
+              <label class="zeile" style="margin:0"><input type="checkbox" id="noteBerechnen">
+                <span>Note berechnen</span></label>
+              <span class="warnung" style="flex:1 1 320px">Achtung: Ein einziger Fehler beendet das Spiel –
+              für Noten eignet sich der Modus «Lernstand» besser.</span>
             </div>
           </details>
 
@@ -107,6 +135,14 @@
       const m = modi[modusWahl.value];
       ziel.querySelector('#modusHinweis').textContent = m?.hint ?? '';
       ziel.querySelector('#jokerKosten').value = m?.jokerCostApplies ? 2 : 0;
+      const arena = Boolean(m?.synchron);
+      ziel.querySelector('#arenaBlock').hidden = !arena;
+      // Im Gleichtakt sind die Zeiten kürzer, weil die ganze Klasse wartet.
+      ziel.querySelector('#zeitA').value = arena ? 30 : 40;
+      ziel.querySelector('#zeitB').value = arena ? 45 : 60;
+      ziel.querySelector('#zeitC').value = arena ? 60 : 90;
+      const jokerLabel = ziel.querySelector('#jokerAnLabel');
+      if (jokerLabel) jokerLabel.textContent = arena ? '50:50 erlauben' : 'Joker erlauben';
     };
     modusWahl?.addEventListener('change', zeigeModusHinweis);
     zeigeModusHinweis();
@@ -161,6 +197,13 @@
         showHardestQuestion: ziel.querySelector('#schwersteAn').checked,
       },
     };
+    if (WLT.info?.modi?.[modus]?.synchron) {
+      body.einstellungen.tempo = ziel.querySelector('#tempoWahl').value;
+      body.einstellungen.allWrongStays = ziel.querySelector('#alleFalsch').checked;
+      body.einstellungen.showDistribution = ziel.querySelector('#verteilungAn').checked;
+      body.einstellungen.showEliminated = ziel.querySelector('#ausgeschiedenAn').checked;
+      body.einstellungen.countsForGrade = ziel.querySelector('#noteBerechnen').checked;
+    }
     m.innerHTML = '<p class="hinweis">Wird erstellt …</p>';
     try {
       const res = await api('/spiele', { method: 'POST', body });
@@ -198,7 +241,11 @@
 
   function verbinde() {
     trenneSocket();
-    socket = io({ transports: ['websocket', 'polling'] });
+    socket = WLVerbindung.lehrer({
+      online: Boolean(window.WL_ONLINE) || Boolean(window.WL_OHNE_SOCKET),
+      gameId: spielId,
+      token: token(),
+    });
     socket.on('connect', () => {
       socket.emit('lehrer:anmelden', { token: token(), gameId: spielId }, (r) => {
         if (r?.dashboard) { dashboard = r.dashboard; maleTabelle(); maleKopf(); }
@@ -251,6 +298,7 @@
           </div>
         </div>
       </div>
+      ${dashboard.arena ? '<div class="karte" id="arenaLeiste" style="margin-bottom:1rem"></div>' : ''}
       <div class="karte">
         <div class="zeile"><h2 style="margin:0">Spielende live</h2>
           <span class="rechts hinweis">Aktualisiert sich automatisch</span></div>
@@ -289,7 +337,9 @@
     const c = dashboard.counts;
     // Nur neu zeichnen, wenn sich wirklich etwas geaendert hat. Sonst verliert
     // die Lehrperson bei jedem Live-Update den Klick auf einen Knopf.
-    const sig = JSON.stringify([g.status, c]);
+    const a = dashboard.arena;
+    const sig = JSON.stringify([g.status, c, a?.phase, a?.step, a?.wartetAufLehrperson, a?.tempo,
+      a?.aliveCount, a?.lockedCount]);
     if (sig === sigKopf) return;
     sigKopf = sig;
 
@@ -299,7 +349,17 @@
       ${g.status === 'playing' ? '<button class="knopf klein" data-akt="pause" type="button">Pausieren</button>' : ''}
       ${g.status === 'paused' ? '<button class="knopf voll klein" data-akt="fortsetzen" type="button">Fortsetzen</button>' : ''}
       ${g.status !== 'ended' ? '<button class="knopf klein gefahr" data-akt="beenden" type="button">Spiel beenden</button>' : ''}
-      ${g.status === 'ended' ? `<button class="knopf klein voll" id="zuResultate" type="button">Zu den Resultaten</button>` : ''}`;
+      ${g.status === 'ended' ? `<button class="knopf klein voll" id="zuResultate" type="button">Zu den Resultaten</button>` : ''}
+      ${a && g.status === 'playing' ? `<button class="knopf voll" id="arenaWeiter" type="button"
+        style="min-height:52px;font-size:1.05rem" ${a.wartetAufLehrperson ? '' : 'disabled'}>Weiter ▸</button>` : ''}`;
+
+    if (a) maleArenaLeiste(a);
+    box.querySelector('#arenaWeiter')?.addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try {
+        await api(`/spiele/${spielId}/weiter`, { method: 'POST' });
+      } catch (err) { alert(err.message); }
+    });
 
     box.querySelectorAll('[data-akt]').forEach((b) => b.addEventListener('click', async () => {
       const akt = b.dataset.akt;
@@ -318,6 +378,15 @@
       WLT.wechsle('resultate', { spielId });
     });
 
+    if (kacheln && dashboard.arena) {
+      const ar = dashboard.arena;
+      kacheln.innerHTML = `
+        <div class="kachel"><div class="zahl-gross">${ar.step}/${ar.totalSteps}</div><div class="hinweis">Stufe</div></div>
+        <div class="kachel"><div class="zahl-gross">${ar.aliveCount}</div><div class="hinweis">im Spiel</div></div>
+        <div class="kachel"><div class="zahl-gross">${ar.lockedCount}</div><div class="hinweis">eingeloggt</div></div>
+        <div class="kachel"><div class="zahl-gross">${c.connected}</div><div class="hinweis">verbunden</div></div>`;
+      return;
+    }
     if (kacheln) {
       kacheln.innerHTML = `
         <div class="kachel"><div class="zahl-gross">${c.total}</div><div class="hinweis">angemeldet</div></div>
@@ -325,6 +394,37 @@
         <div class="kachel"><div class="zahl-gross">${c.done}</div><div class="hinweis">fertig</div></div>
         <div class="kachel"><div class="zahl-gross">${c.connected}</div><div class="hinweis">verbunden</div></div>`;
     }
+  }
+
+  const PHASEN = {
+    lobby: 'Lobby', round_intro: 'Auftritt der Herausforderer', question: 'Frage läuft',
+    locked: 'Antworten eingeloggt', reveal_arena: 'Lichtshow', reveal_answer: 'Auflösung',
+    finale: 'Finale',
+  };
+
+  /** Phase, Tempo und Hinweis für den Modus «Herausforderer». */
+  function maleArenaLeiste(a) {
+    const box = ziel.querySelector('#arenaLeiste');
+    if (!box) return;
+    box.innerHTML = `
+      <div class="zeile">
+        <span class="pille gold">${esc(PHASEN[a.phase] ?? a.phase)}</span>
+        <span class="hinweis">Stufe ${a.step} von ${a.totalSteps} · ${a.points} Punkte ·
+          ${a.aliveCount} von ${a.totalCount} im Spiel · ${a.lockedCount} eingeloggt</span>
+        <span class="rechts zeile">
+          <label class="zeile" style="margin:0"><span class="hinweis">Tempo</span>
+            <select id="tempoLive" style="width:auto;min-height:34px">
+              <option value="manuell" ${a.tempo !== 'automatisch' ? 'selected' : ''}>Manuell</option>
+              <option value="automatisch" ${a.tempo === 'automatisch' ? 'selected' : ''}>Automatisch</option>
+            </select></label>
+        </span>
+      </div>
+      ${a.counts ? `<p class="hinweis" style="margin-top:0.4rem">Letzte Runde:
+        ${a.counts.correct} richtig, ${a.counts.wrong} falsch${a.counts.keepAll ? ' – alle falsch, alle bleiben im Spiel' : ''}.</p>` : ''}
+      ${a.wartetAufLehrperson ? '<p class="hinweis">Wartet auf «Weiter ▸».</p>' : ''}`;
+    box.querySelector('#tempoLive')?.addEventListener('change', (e) => {
+      aendere({ tempo: e.target.value });
+    });
   }
 
   function miniLeiter(step, completed, total) {
@@ -348,6 +448,62 @@
     }
   }
 
+  const ARENA_STATUS = {
+    spieler: 'im Spiel', wahl: 'entscheidet', zuschauer: 'zuschauend', training: 'im Training',
+  };
+
+  function arenaStatusPille(p) {
+    const a = p.arena;
+    if (!a) return '<span class="pille grau">–</span>';
+    if (a.alive) return '<span class="pille gruen">im Spiel</span>';
+    if (a.role === 'training') {
+      return `<span class="pille gold">im Training${p.serie?.nummer ? ` (Serie ${p.serie.nummer})` : ''}</span>`;
+    }
+    if (a.role === 'zuschauer') return '<span class="pille grau">zuschauend</span>';
+    if (a.eliminatedAtStep) return `<span class="pille rot">raus auf Stufe ${a.eliminatedAtStep}</span>`;
+    return `<span class="pille gold">${esc(ARENA_STATUS[a.role] ?? a.role)}</span>`;
+  }
+
+  /** Live-Liste im Modus «Herausforderer»: Avatar, Status, eingeloggt. */
+  function maleArenaTabelle(box, spieler) {
+    const rang = (p) => (p.arena?.alive ? 0 : (p.arena?.role === 'training' ? 1 : (p.arena?.role === 'zuschauer' ? 2 : 3)));
+    const sortiert = [...spieler].sort((a, b) => rang(a) - rang(b)
+      || (b.arena?.eliminatedAtStep ?? 0) - (a.arena?.eliminatedAtStep ?? 0)
+      || a.name.localeCompare(b.name, 'de'));
+
+    box.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Avatar</th><th>Name</th><th>Status</th><th>Eingeloggt</th><th>50:50</th>
+          <th class="zahl">Punkte</th><th>Verbindung</th><th class="zahl">App verlassen</th><th></th>
+        </tr></thead>
+        <tbody>
+          ${sortiert.map((p) => `<tr>
+            <td style="font-size:1.4rem">${esc(p.avatar?.emoji ?? '–')}</td>
+            <td><strong>${esc(p.name)}</strong></td>
+            <td>${arenaStatusPille(p)}</td>
+            <td>${p.arena?.alive
+    ? (p.arena.eingeloggt ? '<span class="pille gruen">ja</span>' : '<span class="pille gold">nein</span>')
+    : '<span class="hinweis">–</span>'}</td>
+            <td class="hinweis">${p.arena?.jokerUsed ? 'benutzt' : '–'}</td>
+            <td class="zahl">${p.result?.rawPoints ?? p.points}</td>
+            <td>${p.connected ? '<span class="pille gruen">online</span>' : '<span class="pille rot">weg</span>'}</td>
+            <td class="zahl">${p.leaves > 0 ? `<span class="pille rot">${p.leaves}×</span>` : '–'}</td>
+            <td class="zeile">
+              <button class="knopf klein gefahr" data-kick="${p.id}" type="button">entfernen</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <p class="hinweis" style="margin-top:0.6rem">«Eingeloggt» zeigt, wer in der laufenden Runde
+      geantwortet hat. Wer nicht einloggt, gilt als falsch.</p>`;
+
+    box.querySelectorAll('[data-kick]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Diese Person aus dem Spiel entfernen?')) return;
+      await api(`/spiele/${spielId}/spieler/${b.dataset.kick}`, { method: 'DELETE' });
+    }));
+  }
+
   function maleTabelle() {
     const box = ziel.querySelector('#tabellenBereich');
     if (!box || !dashboard) return;
@@ -355,13 +511,15 @@
     // Die Restzeit laeuft bei jedem Update weiter. Sie wird darum einzeln
     // aktualisiert, damit die Tabelle (und damit die Knoepfe) stehen bleibt.
     const sig = JSON.stringify(spieler.map((p) => [p.id, p.name, p.step, p.completedStep,
-      p.points, p.hearts, p.jokersUsed, p.status, p.connected, p.leaves]));
+      p.points, p.hearts, p.jokersUsed, p.status, p.connected, p.leaves,
+      p.avatar?.emoji ?? null, p.arena, p.serie?.nummer ?? null]));
     if (sig === sigTabelle) { aktualisiereZeiten(); return; }
     sigTabelle = sig;
     if (spieler.length === 0) {
       box.innerHTML = '<p class="hinweis">Noch niemand beigetreten. Die Lernenden scannen den QR-Code und geben ihren Namen ein.</p>';
       return;
     }
+    if (dashboard.arena) return maleArenaTabelle(box, spieler);
     const sortiert = [...spieler].sort((a, b) => b.completedStep - a.completedStep || a.name.localeCompare(b.name, 'de'));
 
     box.innerHTML = `
