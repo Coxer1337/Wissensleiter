@@ -8,3 +8,5 @@ data/uploads/
 data/*.db-shm
 .DS_Store
 Thumbs.db
+.env.backup
+.neon

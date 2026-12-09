@@ -10,12 +10,15 @@
  */
 import '../server/env.js';
 import http from 'node:http';
-import { createApp, seedBeispiel } from '../server/app.js';
+import { createApp, vorbereiten } from '../server/app.js';
 
 const PORT = Number(process.env.PORT) || 3100;
 
 const app = createApp({ port: PORT });
-seedBeispiel();
+
+// Erst die Datenbank startklar machen, dann erst zuhoeren - sonst trifft die
+// erste Anfrage auf leere Tabellen.
+await vorbereiten();
 
 http.createServer(app).listen(PORT, () => {
   const line = '='.repeat(64);
