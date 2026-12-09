@@ -126,6 +126,17 @@ export function createApi({ port }) {
 
   const joinUrl = (code, req = null) => `${basis(req)}/play/${code ? `?code=${code}` : ''}`;
 
+  /**
+   * Adresse für die Lehrperson selbst. Lokal ist «localhost» das Richtige – sie
+   * sitzt ja an diesem Laptop. Wird die Seite von auswärts aufgerufen, etwa über
+   * Vercel, muss dieselbe Adresse zurückkommen, unter der sie gerade offen ist.
+   */
+  const eigeneUrl = (req, pfad) => {
+    const host = req?.get('host') || '';
+    const vonAussen = host && !host.startsWith('localhost') && !host.startsWith('127.0.0.1');
+    return `${vonAussen ? basis(req) : `http://localhost:${port}`}${pfad}`;
+  };
+
   // ================= offen =================
 
   api.get('/info', (req, res) => {
@@ -136,8 +147,8 @@ export function createApi({ port }) {
       joinUrl: joinUrl(null, req),
       online: Boolean(process.env.DATABASE_URL),
       brauchtKlassenPasswort: brauchtKlassenPasswort(),
-      lehrerUrl: `http://localhost:${port}/teacher/`,
-      beamerUrl: `http://localhost:${port}/beamer/`,
+      lehrerUrl: eigeneUrl(req, '/teacher/'),
+      beamerUrl: eigeneUrl(req, '/beamer/'),
       apiKeyVorhanden: generate.hasApiKey(),
       modell: generate.DEFAULT_MODEL,
       modi: MODES,
