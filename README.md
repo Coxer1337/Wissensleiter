@@ -235,6 +235,11 @@ rechtzeitig einloggt, scheidet aus.
 gezeichneten Büste) und eine Trikotfarbe. Jedes Emoji gibt es nur einmal; vergebene sind
 ausgegraut. Die Wahl steht in der Datenbank und übersteht ein Neuladen.
 
+**Animierte Figuren (freiwillig).** Legst du Bilder in den Ordner `public/figuren/`, zeigt der
+Beamer statt des Emoji eine animierte Figur – welche jemand bekommt, wird aus dem Emoji
+gerechnet und lässt sich nicht aussuchen. Ohne Bilder bleibt alles wie bisher. Die Anleitung
+samt Dateinamen steht in `public/figuren/LIESMICH.md`.
+
 Eine Runde durchläuft immer dieselben Phasen:
 
 | Phase | Was geschieht | Dauer |
@@ -501,6 +506,7 @@ wissensleiter/
     teacher/      Login, Upload, Editor, Dashboard, Resultate
     beamer/       QR, Lobby, Live-Leiter
     play/         Handy-Ansicht
+    figuren/      animierte Figuren für «Herausforderer» (leer = Emoji, siehe LIESMICH.md)
   api/index.js    Einstiegspunkt für Vercel
   scripts/        Vorschau auf den Internet-Betrieb
   data/           SQLite-Datei und beispiel.json
