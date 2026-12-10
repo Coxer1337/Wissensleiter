@@ -252,3 +252,24 @@ einem Hinweis auf den Weg über Export und Import.
 **45. Der «Übungsraum» ist kein neuer Begriff.**
 Es ist ein normales Spiel im Modus «Training», das offen bleibt. Wer später
 dazukommt, startet bei Stufe 1 – das konnte die Wissensleiter schon.
+
+**46. Der QR-Code nimmt die Adresse, unter der die Seite gerade offen ist.**
+Vorher wurde immer die LAN-Adresse des Laptops eingebaut. Im Internet-Betrieb
+führte der QR-Code die Handys damit ins Nichts. Die Regel steht jetzt an einem
+Ort (`server/adressen.js`) und ist geprüft: `OEFFENTLICHE_URL` zuerst, dann die
+aufgerufene Adresse, und nur am eigenen Laptop die LAN-Adresse. Eine private
+Adresse kann so nicht mehr herauskommen, wenn die Seite öffentlich offen ist.
+
+**47. Der Nachfrage-Holer meldet «verbunden» selbst.**
+Dashboard und Beamer starten ihr Nachfragen erst, wenn die Verbindung sich mit
+`connect` gemeldet hat – das kennen sie von Socket.IO. Der Holer für den
+Internet-Betrieb tat das nicht, darum blieben beide Ansichten stehen. Er meldet
+sich nun selbst und versteht zusätzlich `disconnect`. Fällt eine Antwort aus,
+sagt das Dashboard das auch, statt alte Zahlen als aktuell auszugeben.
+
+**48. Eine Zählnummer verhindert doppelte Phasenwechsel.**
+Im Internet-Betrieb können zwei Anfragen im selben Moment sehen, dass eine
+Frist abgelaufen ist; ohne Schutz würde eine Phase übersprungen. Jeder
+Arena-Zustand trägt darum eine Nummer, und die Datenbank nimmt nur den neueren
+Zustand an (`round_seq`). Die zweite, gleich alte Anfrage läuft ins Leere.
+Lag die Seite länger still, holt eine Anfrage mehrere Phasen nacheinander nach.

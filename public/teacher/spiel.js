@@ -218,7 +218,7 @@
   // ---------------- Dashboard ----------------
 
   function trenneSocket() {
-    if (socket) { socket.disconnect(); socket = null; }
+    if (socket) { socket.disconnect?.(); socket = null; }
   }
 
   async function zeigeDashboard() {
@@ -256,6 +256,15 @@
       maleTabelle();
       maleKopf();
     });
+    // Im Internet-Betrieb kommen die Daten durch Nachfragen. Fällt eine Antwort
+    // aus, soll die Lehrperson sehen, dass die Zahlen gerade alt sind.
+    socket.on('verbindung', (da) => {
+      const box = ziel.querySelector('#liveHinweis');
+      if (!box) return;
+      box.hidden = Boolean(da);
+      box.textContent = da ? '' : 'Verbindung unterbrochen – es wird alle 2–3 s neu versucht.';
+      box.style.color = 'var(--rot, #ff8f8f)';
+    });
   }
 
   function maleDashboard() {
@@ -267,6 +276,7 @@
           <button class="knopf klein still" id="zurueck" type="button">← Übersicht</button>
           <h2 style="margin:0">${esc(g.setTitle ?? '')}</h2>
           <span class="pille gold">${esc(MODUS_NAMEN[g.mode] ?? g.mode)}</span>
+          <span class="hinweis" id="liveHinweis" hidden></span>
           <span class="rechts zeile" id="kopfKnoepfe"></span>
         </div>
         <div class="zwei" style="margin-top:0.9rem; grid-template-columns: 240px 1fr">

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lasttest": "node tests/lasttest.js",
+    "lasttest:online": "node tests/lasttest-online.js",
     "online-vorschau": "node scripts/online-vorschau.js",
     "lasttest:arena": "node tests/lasttest-arena.js"
   },

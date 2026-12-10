@@ -156,6 +156,38 @@ describe('Postgres-Backend', () => {
     expect(pgdb.getRoundState(gameId)).toEqual({ phase: 'question', step: 3 });
   });
 
+  /**
+   * Im Internet-Betrieb können zwei Anfragen im selben Moment merken «die Zeit
+   * ist um». Ohne Schutz würde eine Phase doppelt weitergeschaltet. Die
+   * Zählnummer im Zustand verhindert das: Nur der neuere Zustand wird genommen.
+   */
+  it('nimmt keinen Phasenwechsel an, der auf einem alten Stand beruht', async () => {
+    const setId = await satzAnlegen();
+    await pgdb.laden({ setId });
+    const gameId = pgdb.createGame({ code: '6666', setId, mode: 'herausforderer', settings: {} });
+    pgdb.saveRoundState(gameId, { phase: 'frage', step: 1, seq: 1 });
+    await pgdb.sichern();
+
+    // Anfrage A liest Stand 1 und schaltet auf Stand 2 weiter.
+    await pgdb.laden({ gameId });
+    pgdb.saveRoundState(gameId, { phase: 'auflösung', step: 1, seq: 2 });
+    await pgdb.sichern();
+
+    // Anfrage B hatte denselben Stand 1 gelesen und will ebenfalls auf 2.
+    await pgdb.laden({ gameId });
+    pgdb.saveRoundState(gameId, { phase: 'frage', step: 2, seq: 2 });
+    await pgdb.sichern();
+
+    await pgdb.laden({ gameId });
+    expect(pgdb.getRoundState(gameId)).toEqual({ phase: 'auflösung', step: 1, seq: 2 });
+
+    // Ein echter nächster Schritt geht weiterhin durch.
+    pgdb.saveRoundState(gameId, { phase: 'frage', step: 2, seq: 3 });
+    await pgdb.sichern();
+    await pgdb.laden({ gameId });
+    expect(pgdb.getRoundState(gameId)).toEqual({ phase: 'frage', step: 2, seq: 3 });
+  });
+
   it('zählt die Stimmen für den Klassen-Joker', async () => {
     const setId = await satzAnlegen();
     await pgdb.laden({ setId });
