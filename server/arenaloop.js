@@ -37,6 +37,20 @@ function alsArena(players) {
   return players.map((p) => ({ id: p.id, arena: arenaOf(p) }));
 }
 
+/**
+ * Zustand speichern und dabei die Zählnummer erhöhen.
+ *
+ * Ohne laufenden Server (Vercel) kann es vorkommen, dass zwei Anfragen
+ * gleichzeitig dieselbe abgelaufene Frist sehen und beide weiterschalten
+ * wollen. Die Zählnummer macht daraus einen einzigen Schritt: Die Datenbank
+ * nimmt nur den neueren Zustand an (siehe db-postgres.saveRoundState).
+ */
+function speichereZustand(gameId, state) {
+  state.seq = Number(state.seq ?? 0) + 1;
+  db.saveRoundState(gameId, state);
+  return state;
+}
+
 function restMs(state) {
   if (state.deadline) return Math.max(0, state.deadline - Date.now());
   return state.remainingMs ?? null;
@@ -136,7 +150,7 @@ export function start(gameId) {
   }
 
   db.setGameStatus(gameId, 'playing');
-  db.saveRoundState(gameId, state);
+  speichereZustand(gameId, state);
   db.logEvent({ gameId, type: 'arena_gestartet', payload: { stufen: A.lastPlayableStep(plan) } });
 
   const next = A.nextPhase(state, { players: alsArena(db.listPlayers(gameId)), settings });
@@ -179,7 +193,7 @@ function applyPhase(gameId, game, state, next, settings) {
 
   if (next.phase === A.PHASE.FINALE) finalizeAll(gameId, game, neu, settings);
 
-  db.saveRoundState(gameId, neu);
+  speichereZustand(gameId, neu);
   armPhaseTimer(gameId, neu);
   emitArena(gameId);
   return neu;
@@ -300,7 +314,7 @@ export function end(gameId) {
   if (state.phase !== A.PHASE.FINALE) {
     const neu = A.enterPhase(state, { phase: A.PHASE.FINALE, step: state.step, settings, now: Date.now() });
     finalizeAll(gameId, game, neu, settings);
-    db.saveRoundState(gameId, neu);
+    speichereZustand(gameId, neu);
   }
   emitArena(gameId);
   return zustand(spiel(gameId));
@@ -314,7 +328,7 @@ export function pause(gameId) {
   if (state.deadline) {
     state.remainingMs = Math.max(0, state.deadline - Date.now());
     state.deadline = null;
-    db.saveRoundState(gameId, state);
+    speichereZustand(gameId, state);
   }
   emitArena(gameId);
 }
@@ -326,7 +340,7 @@ export function resume(gameId) {
   if (state.remainingMs != null) {
     state.deadline = Date.now() + state.remainingMs;
     state.remainingMs = null;
-    db.saveRoundState(gameId, state);
+    speichereZustand(gameId, state);
     armPhaseTimer(gameId, state);
   }
   emitArena(gameId);
@@ -336,10 +350,17 @@ export function resume(gameId) {
 export function rearm(gameId) {
   const game = spiel(gameId);
   if (!game || game.status !== 'playing') return;
-  const state = zustand(game);
-  if (!state.deadline) return;
-  if (state.deadline <= Date.now()) advance(gameId, { grund: 'nachholen' });
-  else armPhaseTimer(gameId, state);
+  let state = zustand(game);
+  // Im Internet-Betrieb läuft kein Timer. Lag die Seite länger still, können
+  // mehrere Fristen abgelaufen sein - dann holen wir Phase für Phase nach.
+  let schritte = 0;
+  while (state?.deadline && state.deadline <= Date.now() && schritte < 12) {
+    const neu = advance(gameId, { grund: 'nachholen' });
+    schritte += 1;
+    if (!neu || Number(neu.seq ?? 0) <= Number(state.seq ?? 0)) break;
+    state = neu;
+  }
+  if (state?.deadline && state.deadline > Date.now()) armPhaseTimer(gameId, state);
 }
 
 // ---------- Antworten ----------

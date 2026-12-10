@@ -67,6 +67,8 @@
   }
 
   function verbinde() {
+    // Alte Leitung zuerst schliessen, sonst fragen zwei Holer parallel nach.
+    if (socket) { socket.disconnect?.(); socket = null; }
     socket = WLVerbindung.beamer({
       online: Boolean(window.WL_ONLINE) || Boolean(window.WL_OHNE_SOCKET),
       gameId: spielId,

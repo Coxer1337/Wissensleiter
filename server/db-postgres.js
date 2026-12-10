@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS games (
   status TEXT NOT NULL DEFAULT 'lobby',
   class_list TEXT,
   round_state TEXT,
+  round_seq BIGINT NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   started_at TEXT,
   ended_at TEXT
@@ -146,6 +147,8 @@ CREATE TABLE IF NOT EXISTS events (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_game ON events(game_id);
+-- Nachtraeglich fuer Datenbanken, die vor der Zaehlnummer angelegt wurden.
+ALTER TABLE games ADD COLUMN IF NOT EXISTS round_seq BIGINT NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS documents (
   id BIGINT PRIMARY KEY,
   filename TEXT NOT NULL,
@@ -535,10 +538,25 @@ export function updateGameSettings(gameId, settings) {
   merke('UPDATE games SET settings=$1 WHERE id=$2', [JSON.stringify(settings), Number(gameId)]);
 }
 
+/**
+ * Zustand der Arena speichern.
+ *
+ * Im Internet-Betrieb kann es passieren, dass zwei Anfragen im selben Moment
+ * merken «die Zeit ist um» und beide eine Phase weiterschalten. Dann würde eine
+ * Phase übersprungen. Jeder Zustand trägt darum eine Zählnummer, und die
+ * Datenbank nimmt den Zustand nur an, wenn er neuer ist als der gespeicherte.
+ * Die zweite, gleich alte Anfrage läuft ins Leere – genau so soll es sein.
+ */
 export function saveRoundState(gameId, roundState) {
   const row = getGameRow(gameId);
-  if (row) row.round_state = S(roundState);
-  merke('UPDATE games SET round_state=$1 WHERE id=$2', [S(roundState), Number(gameId)]);
+  const seq = Number(roundState?.seq ?? 0);
+  if (row) { row.round_state = S(roundState); row.round_seq = seq; }
+  if (seq > 0) {
+    merke('UPDATE games SET round_state=$1, round_seq=$2 WHERE id=$3 AND COALESCE(round_seq, 0) < $2',
+      [S(roundState), seq, Number(gameId)]);
+  } else {
+    merke('UPDATE games SET round_state=$1 WHERE id=$2', [S(roundState), Number(gameId)]);
+  }
 }
 
 export function getRoundState(gameId) {

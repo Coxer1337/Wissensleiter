@@ -41,6 +41,7 @@ export function createArenaState({ plan = [] } = {}) {
   return {
     phase: PHASE.LOBBY,
     step: 0,
+    seq: 0,            // Zählnummer gegen doppelte Phasenwechsel (arenaloop.js)
     plan: [...plan],
     qid: null,
     order: [],

@@ -452,6 +452,12 @@ wie viel geübt hat; Trainingsresultate ergeben nie eine Note.
   die bessere Wahl; im Internet ist vor allem das Training sinnvoll.
 - **Beide Varianten dürfen parallel laufen.** Der Laptop im Schulzimmer und die
   Internet-Variante sind getrennte Datenbanken und wissen nichts voneinander.
+- **Der QR-Code zeigt dorthin, wo du gerade bist.** Öffnest du den
+  Lehrerbereich über die Vercel-Adresse, steht diese Adresse im QR-Code;
+  arbeitest du am Laptop über `localhost`, steht die LAN-Adresse darin. Unter
+  dem QR-Code steht die Adresse immer auch als Text – kurz prüfen, bevor die
+  Klasse scannt. Hast du eine eigene Domain, trag sie als `OEFFENTLICHE_URL`
+  in Vercel ein; dann gilt immer sie.
 
 ### Vorher ausprobieren, ohne etwas zu veröffentlichen
 
@@ -487,6 +493,7 @@ wissensleiter/
     extract.js    pptx/docx/pdf/txt -> Text mit Quellenangaben
     generate.js   Claude-API und Prompt für Weg B
     schema.js     Prüfung des Fragen-JSON (zod)
+    adressen.js   welche Adresse in den QR-Code kommt (lokal oder Internet)
     analysis.js   Auswertungen
     export.js     xlsx und csv
     routes/api.js REST-Schnittstelle

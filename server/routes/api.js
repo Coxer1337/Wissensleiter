@@ -19,6 +19,7 @@ import {
   createToken, requireTeacher, requireClass, revokeToken,
 } from '../auth.js';
 import { lanIp, allLanIps } from '../net.js';
+import * as A from '../adressen.js';
 
 import { UPLOAD_DIR } from '../paths.js';
 
@@ -138,13 +139,10 @@ export function createApi({ port }) {
   };
 
   // Im Schulzimmer zeigt der QR-Code auf die LAN-Adresse des Laptops, im Internet
-  // auf die Adresse, unter der die Seite gerade aufgerufen wurde.
-  const basis = (req) => (
-    process.env.OEFFENTLICHE_URL
-    || (req && req.get('host') && !req.get('host').startsWith('localhost')
-      ? `${req.get('x-forwarded-proto') || req.protocol}://${req.get('host')}`
-      : `http://${lanIp()}:${port}`)
-  );
+  // auf die Adresse, unter der die Seite gerade aufgerufen wurde. Die Regel dazu
+  // steht in server/adressen.js.
+  const kopf = (req) => (req ? { host: req.get('host') || '', proto: req.get('x-forwarded-proto') || req.protocol } : null);
+
   /**
    * Auf Vercel gibt es keine Festplatte, auf die man schreiben darf, und der
    * API-Schlüssel für die Fragengenerierung gehört nicht ins Internet. Diese
@@ -157,18 +155,8 @@ export function createApi({ port }) {
       + 'Dort den Fragensatz erstellen, als JSON exportieren und hier unter «Fragensätze» importieren.');
   };
 
-  const joinUrl = (code, req = null) => `${basis(req)}/play/${code ? `?code=${code}` : ''}`;
-
-  /**
-   * Adresse für die Lehrperson selbst. Lokal ist «localhost» das Richtige – sie
-   * sitzt ja an diesem Laptop. Wird die Seite von auswärts aufgerufen, etwa über
-   * Vercel, muss dieselbe Adresse zurückkommen, unter der sie gerade offen ist.
-   */
-  const eigeneUrl = (req, pfad) => {
-    const host = req?.get('host') || '';
-    const vonAussen = host && !host.startsWith('localhost') && !host.startsWith('127.0.0.1');
-    return `${vonAussen ? basis(req) : `http://localhost:${port}`}${pfad}`;
-  };
+  const joinUrl = (code, req = null) => A.beitrittsUrl(kopf(req), { port }, code);
+  const eigeneUrl = (req, pfad) => A.eigeneUrl(kopf(req), { port }, pfad);
 
   // ================= offen =================
 
@@ -453,7 +441,7 @@ export function createApi({ port }) {
       classList: Array.isArray(req.body?.klassenliste) && req.body.klassenliste.length
         ? req.body.klassenliste : null,
     });
-    res.json({ spiel: game, joinUrl: joinUrl(game.code) });
+    res.json({ spiel: game, joinUrl: joinUrl(game.code, req) });
   }));
 
   api.get('/spiele/:id', (req, res) => {
@@ -474,7 +462,10 @@ export function createApi({ port }) {
   api.get('/spiele/:id/qr', wrap(async (req, res) => {
     const game = engine.game(Number(req.params.id));
     if (!game) return fail(res, 404, 'Spiel nicht gefunden.');
-    const url = joinUrl(game.code);
+    // Mit «req»: Der QR-Code zeigt auf die Adresse, unter der die Seite gerade
+    // offen ist. Ohne «req» stünde dort die LAN-Adresse des Laptops – im
+    // Internet-Betrieb landen die Handys damit im Nichts.
+    const url = joinUrl(game.code, req);
     const dataUrl = await QRCode.toDataURL(url, { width: 640, margin: 1, errorCorrectionLevel: 'M' });
     res.json({ code: game.code, joinUrl: url, qr: dataUrl });
   }));

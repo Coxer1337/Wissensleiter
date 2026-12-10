@@ -94,6 +94,7 @@ const WLVerbindung = (() => {
         }).catch(() => ack?.({ ok: false, fehler: 'Server nicht erreichbar.' }));
       },
       stop() { laeuft = false; if (timer) clearTimeout(timer); },
+      disconnect() { api.stop(); },
     };
     setTimeout(() => ev.sende('connect'), 0);
     return api;
@@ -117,22 +118,35 @@ const WLVerbindung = (() => {
         const daten = await r.json();
         const nutz = feld === 'dashboard' ? daten.dashboard : daten.beamer;
         if (nutz) ev.sende(feld, nutz);
+        ev.sende('verbindung', true);
         ack?.({ ok: true, [feld]: nutz });
       } catch {
+        ev.sende('verbindung', false);
         ack?.({ ok: false, fehler: 'Server nicht erreichbar.' });
       }
       if (laeuft) timer = setTimeout(() => hole(), takt);
     }
 
-    return {
+    const halt = () => { laeuft = false; if (timer) clearTimeout(timer); timer = null; };
+
+    const api = {
       connected: true,
       on: ev.on,
       emit(name, _payload, ack) {
         if (name.endsWith(':anmelden')) { if (timer) clearTimeout(timer); hole(ack); return; }
         ack?.({ ok: false, fehler: 'Im Internet-Betrieb nicht verfügbar.' });
       },
-      stop() { laeuft = false; if (timer) clearTimeout(timer); },
+      stop: halt,
+      // Dashboard und Beamer rufen «disconnect», weil sie Socket.IO gewohnt
+      // sind. Ohne diesen Namen wirft das Trennen einen Fehler und das
+      // Nachfragen startet nie wieder.
+      disconnect: halt,
     };
+    // Socket.IO meldet sich von selbst mit «connect»; hier gibt es nichts zu
+    // verbinden, also melden wir es gleich selbst. Ohne das bliebe das
+    // Dashboard stehen, weil es erst in «connect» das Nachfragen startet.
+    setTimeout(() => ev.sende('connect'), 0);
+    return api;
   }
 
   return {
