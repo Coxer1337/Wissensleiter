@@ -425,6 +425,8 @@ function avatarListe(players, state, settings) {
         alive: dabei,
         eliminatedAtStep: a.eliminatedAtStep ?? null,
         connected: p.connected,
+        // Nur «hat eingeloggt», nie was - sonst könnte man vom Beamer abschreiben.
+        eingeloggt: a.lockedIndex !== null,
         licht: zeigeLicht && dabei ? (a.lastCorrect ? 'gruen' : (a.lastCorrect === false ? 'rot' : null)) : null,
         raus: zeigeLicht && !dabei && a.eliminatedAtStep === state.step ? 'rot' : null,
       };

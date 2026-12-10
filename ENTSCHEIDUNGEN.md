@@ -273,3 +273,20 @@ Frist abgelaufen ist; ohne Schutz würde eine Phase übersprungen. Jeder
 Arena-Zustand trägt darum eine Nummer, und die Datenbank nimmt nur den neueren
 Zustand an (`round_seq`). Die zweite, gleich alte Anfrage läuft ins Leere.
 Lag die Seite länger still, holt eine Anfrage mehrere Phasen nacheinander nach.
+
+**49. Die Figuren liegen über dem Avatar, nicht an seiner Stelle.**
+Die Zuteilung bleibt wie bisher (Emoji + Trikotfarbe, zugelost). Welche
+animierte Figur jemand bekommt, wird aus dem Emoji gerechnet – keine neue
+Spalte in der Datenbank, keine Wahl für die Lernenden, und dieselbe Person
+behält ihre Figur. Fehlt ein Bild, steht das Emoji da. Darum lässt sich die
+Sammlung Figur für Figur ergänzen, ohne dass zwischendurch etwas kaputt ist.
+
+**50. Während der Frage zeigt der Beamer die Klasse, nicht nur die Frage.**
+Die Frage steht ausführlich auf den Geräten der Lernenden; vorne ist sie
+knapp gehalten, damit darunter alle Figuren Platz haben. Wer eingeloggt hat,
+bekommt einen goldenen Ring und hält still. Was jemand geantwortet hat,
+verrät der Beamer nicht – sonst könnte man abschreiben.
+
+**51. Wer gerade ausgeschieden ist, leuchtet zuerst rot.**
+Grau wird eine Figur erst in der nächsten Runde. Vorher wäre die rote
+Auflösung unter dem Graufilter gar nicht zu sehen gewesen.

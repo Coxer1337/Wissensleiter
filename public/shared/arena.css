@@ -118,7 +118,8 @@
   background: linear-gradient(180deg, rgba(78, 226, 155, 0.55) 0%, rgba(25, 164, 99, 0.3) 45%, rgba(25, 164, 99, 0) 100%);
 }
 .buest.rot .licht {
-  background: linear-gradient(180deg, rgba(255, 143, 132, 0.55) 0%, rgba(214, 59, 47, 0.3) 45%, rgba(214, 59, 47, 0) 100%);
+  /* Etwas kräftiger als das Grün: Rot verliert auf dunklem Blau sonst. */
+  background: linear-gradient(180deg, rgba(255, 108, 95, 0.72) 0%, rgba(214, 59, 47, 0.42) 45%, rgba(214, 59, 47, 0) 100%);
 }
 .buest.gold .licht {
   background: linear-gradient(180deg, rgba(255, 211, 77, 0.7) 0%, rgba(232, 185, 35, 0.35) 45%, rgba(232, 185, 35, 0) 100%);
@@ -136,6 +137,11 @@
 /* Ausgeschiedene: klein und grau am Rand. */
 .buest.raus { opacity: 0.4; filter: grayscale(1); }
 .buest.raus .bname { color: var(--grau); }
+
+/* Wer GERADE ausgeschieden ist, leuchtet zuerst rot - grau wird er erst in
+   der nächsten Runde. Sonst sieht man die rote Auflösung gar nicht. */
+.buest.raus.rot { opacity: 1; filter: none; }
+.buest.raus.rot .bname { color: #ffc3bd; }
 
 /* Auftritt der Herausforderer: nacheinander eingeblendet. */
 .arena.auftritt .buest {
@@ -240,3 +246,53 @@
 .farb-reihe button:focus-visible { outline: 3px solid var(--weiss); outline-offset: 2px; }
 
 .vorschau { display: flex; justify-content: center; margin: 0.8rem 0 0.4rem; }
+
+/* ---------- Animierte Figuren (public/figuren/) ---------- */
+
+/* Bild statt Emoji als Kopf. Gleiche Grösse, damit die Reihe ruhig bleibt,
+   auch wenn erst ein Teil der Figuren als Bild vorliegt. */
+.buest .kopf .figur {
+  display: block;
+  width: calc(var(--breite) * 0.62);
+  height: calc(var(--breite) * 0.62);
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+/* Hat eingeloggt: ein ruhiger goldener Ring, mehr nicht. Es darf nie
+   erkennbar sein, WAS jemand geantwortet hat - nur DASS. */
+.buest.eingeloggt .kopf::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--breite) * -0.06);
+  border-radius: 50%;
+  border: 2px solid rgba(232, 185, 35, 0.85);
+  box-shadow: 0 0 calc(var(--breite) * 0.12) rgba(232, 185, 35, 0.45);
+  animation: einlog-ring 0.45s ease-out;
+}
+
+@keyframes einlog-ring {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Während der Frage denken alle leise vor sich hin. Sehr kleine Bewegung:
+   25 zappelnde Figuren auf dem Beamer wären nicht auszuhalten. */
+.arena.denkt .buest:not(.eingeloggt) .kopf {
+  animation: denken 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--nr) * 0.17s);
+}
+
+@keyframes denken {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-3%) rotate(-2.5deg); }
+  70% { transform: translateY(1%) rotate(1.5deg); }
+}
+
+/* Eingeloggt heisst: still halten bis zur Auflösung. */
+.arena.denkt .buest.eingeloggt .kopf { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arena.denkt .buest .kopf { animation: none; }
+  .buest.eingeloggt .kopf::after { animation: none; }
+}

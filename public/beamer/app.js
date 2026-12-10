@@ -26,6 +26,9 @@
       anmeldeFormular(buehne, () => start(), 'Beamer-Ansicht');
       return;
     }
+    // Nachschauen, welche Figurenbilder im Ordner liegen. Gibt es keine,
+    // bleiben die Emoji stehen - das Spiel läuft in beiden Fällen.
+    await window.WLFiguren?.laden();
     try {
       info = await api('/info');
     } catch (err) {
@@ -177,6 +180,19 @@
     if (z) z.textContent = `${a.lockedCount} / ${a.aliveCount}`;
     const kopf = document.getElementById('arenaKopf');
     if (kopf) kopf.innerHTML = arenaKopf(a);
+    // Wer gerade eingeloggt hat, bekommt den goldenen Ring - ohne die ganze
+    // Ansicht neu zu bauen, sonst würde der Beamer bei jeder Antwort flackern.
+    for (const av of a.avatare ?? []) {
+      const el = buehne.querySelector(`.buest[data-id="${av.id}"]`);
+      if (!el) continue;
+      el.classList.toggle('eingeloggt', Boolean(av.eingeloggt));
+      // Gibt es Bilder, wechselt auch der Clip: vom Denken ins Stillhalten.
+      const bild = el.querySelector('img.figur');
+      if (bild && window.WLFiguren) {
+        const neu = WLFiguren.bild(WLFiguren.figurFuer(av.emoji), WLFiguren.zustandFuer(a.phase, av));
+        if (neu && !bild.src.endsWith(neu)) bild.src = neu;
+      }
+    }
   }
 
   function arenaZeitBalken(a) {
@@ -252,7 +268,13 @@
         ? '<div class="arena-meldung">Alle falsch – alle bleiben im Spiel!</div>'
         : `<div class="arena-meldung"><span style="color:#4ee29b">${a.counts?.correct ?? 0} richtig</span>
              · <span style="color:#ff8f84">${a.counts?.wrong ?? 0} raus</span></div>`)
-      : (auftritt ? '<div class="arena-meldung">Auftritt der Herausforderer</div>' : '');
+      // Überleitung zur nächsten Runde: Die Nummer gross, damit alle wissen,
+      // wo sie stehen - das ist der «nächste Frage»-Moment.
+      : (auftritt ? `<div class="arena-meldung naechste-frage">
+          <span class="nf-klein">Es geht weiter mit</span>
+          <span class="nf-gross">Frage ${a.step} von ${a.totalSteps}</span>
+          <span class="nf-klein">${a.points} Punkte</span>
+        </div>` : '');
 
     buehne.innerHTML = `
       <div id="arenaKopf">${arenaKopf(a)}</div>
@@ -262,6 +284,7 @@
     scheinwerfer: lichtshow,
     lichterAn: false,
     kopf: meldung,
+    phase: a.phase,
   })}
       </div>
       ${fuss(b)}`;
@@ -273,31 +296,49 @@
     }
   }
 
+  /**
+   * Während die Frage läuft.
+   *
+   * Die Frage steht gross auf den Geräten der Lernenden; auf dem Beamer ist
+   * sie knapp gehalten, damit darunter die ganze Klasse als Figuren zu sehen
+   * ist. Wer eingeloggt hat, bekommt einen goldenen Ring und hält still – was
+   * jemand geantwortet hat, verrät der Beamer nicht.
+   */
   function zeichneArenaFrage(b, a) {
     const q = a.question;
     const gesperrt = a.phase === 'locked';
     buehne.innerHTML = `
       <div id="arenaKopf">${arenaKopf(a)}</div>
-      <div class="inhalt" style="margin-top:1vh">
-        <div class="arena-frage">
-          ${arenaZeitBalken(a)}
+      <div class="arena-frage-oben">
+        ${arenaZeitBalken(a)}
+        <div class="zeile">
           <div class="text">${esc(q?.text ?? '')}</div>
-          <div class="arena-antworten">
-            ${(q?.answers ?? []).map((x) => `<div class="hex"><span class="hex-inner">
-              <span class="hex-letter">${x.letter}</span>
-              <span class="hex-text">${esc(x.text)}</span></span></div>`).join('')}
+          <div class="einlog-ecke">
+            <div class="code-label">eingeloggt</div>
+            <div class="einlog-zaehler" id="einlogZaehler">${a.lockedCount} / ${a.aliveCount}</div>
           </div>
-          ${gesperrt ? '<div class="arena-meldung">Die Antworten sind eingeloggt …</div>' : ''}
         </div>
-        <div class="arena-seite">
-          <div class="code-label">eingeloggt</div>
-          <div class="einlog-zaehler" id="einlogZaehler">${a.lockedCount} / ${a.aliveCount}</div>
-          <p class="hinweis" style="text-align:center">Keine Namen, keine Verteilung –
-          erst bei der Auflösung.</p>
-          ${a.paused ? '<div class="arena-meldung">Pause</div>' : ''}
+        <div class="arena-antworten klein">
+          ${(q?.answers ?? []).map((x) => `<div class="hex"><span class="hex-inner">
+            <span class="hex-letter">${x.letter}</span>
+            <span class="hex-text">${esc(x.text)}</span></span></div>`).join('')}
         </div>
+        ${gesperrt ? '<div class="arena-meldung">Die Antworten sind eingeloggt …</div>' : ''}
+        ${a.paused ? '<div class="arena-meldung">Pause</div>' : ''}
+      </div>
+      <div class="inhalt" style="margin-top:0.5vh">
+        ${WLArena.arena(a.avatare, {
+    lichterAn: false,
+    zeigeName: a.avatare.length <= 20,
+    phase: a.phase,
+    maxBreite: 150,
+  })}
       </div>
       ${fuss(b)}`;
+
+    // «denkt» lässt die Köpfe leise wippen - aber nur, solange die Frage offen
+    // ist. In der Spannungspause halten alle still.
+    if (!gesperrt) buehne.querySelector('.arena')?.classList.add('denkt');
   }
 
   function zeichneArenaAufloesung(b, a) {
@@ -345,6 +386,7 @@
     lichterAn: true,
     konfetti: champions.length > 0,
     maxBreite: 230,
+    phase: 'finale',
     kopf: champions.length
       ? `<div class="arena-meldung">${champions.length === 1 ? 'Champion' : 'Champions'} der Wissensleiter</div>`
       : '<div class="arena-meldung rot">Niemand hat die Leiter geschafft.</div>',
