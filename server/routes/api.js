@@ -41,6 +41,17 @@ const upload = multer({
  * Netz antwortet. Wir laden bewusst eher zu viel als zu wenig – ein Spiel mit
  * einer Klasse sind ein paar hundert Kilobyte.
  */
+/**
+ * Routen, die gar keine Datenbank brauchen: Passwoerter pruefen, Tokens
+ * ausstellen, JSON pruefen, und die Generierungsrouten, die im
+ * Internet-Betrieb ohnehin sofort abweisen. Fuer sie faellt die Reise zur
+ * Datenbank weg - das spart pro Aufruf eine volle Runde uebers Netz.
+ */
+const OHNE_DATENBANK = new Set([
+  '/info', '/login', '/logout', '/klasse/login', '/importieren',
+  '/upload', '/generieren', '/prompt', '/frage-neu', '/klassenliste',
+]);
+
 function bereichFuer(req) {
   const teile = req.path.split('/').filter(Boolean);
   const kopf = teile[0] ?? '';
@@ -96,6 +107,7 @@ export function createApi({ port }) {
   // Postgres: laden -> Anfrage -> sichern. Ohne DATABASE_URL passiert hier nichts.
   if (db.ISTPOSTGRES) {
     api.use(async (req, res, next) => {
+      if (OHNE_DATENBANK.has(req.path)) return next();
       try {
         await db.laden(bereichFuer(req));
       } catch (err) {
