@@ -13,6 +13,7 @@
     "lasttest": "node tests/lasttest.js",
     "lasttest:online": "node tests/lasttest-online.js",
     "online-vorschau": "node scripts/online-vorschau.js",
+    "figuren": "node scripts/figuren-liste.js",
     "lasttest:arena": "node tests/lasttest-arena.js"
   },
   "engines": {

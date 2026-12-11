@@ -235,10 +235,13 @@ rechtzeitig einloggt, scheidet aus.
 gezeichneten Büste) und eine Trikotfarbe. Jedes Emoji gibt es nur einmal; vergebene sind
 ausgegraut. Die Wahl steht in der Datenbank und übersteht ein Neuladen.
 
-**Animierte Figuren (freiwillig).** Legst du Bilder in den Ordner `public/figuren/`, zeigt der
-Beamer statt des Emoji eine animierte Figur – welche jemand bekommt, wird aus dem Emoji
-gerechnet und lässt sich nicht aussuchen. Ohne Bilder bleibt alles wie bisher. Die Anleitung
-samt Dateinamen steht in `public/figuren/LIESMICH.md`.
+**Die Figuren.** Auf dem Beamer steht für jede Person eine von zehn Figuren – Fuchs, Panda,
+Löwe, Frosch, Eule, Roboter, Drache, Pinguin, Astronaut, Kaktus. Zugelost, nicht wählbar, wie
+die Mii-Figuren auf der Wii. Sie atmen, wippen während der Frage, hüpfen beim Richtig und
+sacken beim Falsch ab; das rechnet der Browser, die Bilder selbst stehen still. Auf den
+Geräten der Lernenden bleibt es beim Emoji. Bilder austauschen: in `public/figuren/` legen,
+`npm run figuren` – die Anleitung steht in `public/figuren/LIESMICH.md`. Fehlt ein Bild,
+zeigt die Wissensleiter dort das Emoji.
 
 Eine Runde durchläuft immer dieselben Phasen:
 

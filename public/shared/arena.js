@@ -29,34 +29,40 @@ const WLArena = (() => {
     if (!a.alive) klassen.push('raus');
     if (a.eingeloggt) klassen.push('eingeloggt');
 
-    // Kopf: Bild wenn vorhanden, sonst Emoji.
-    let kopf = `<div class="kopf">${esc(a.emoji ?? '🙂')}</div>`;
+    // Gibt es ein Bild für diese Figur? Dann ersetzt es die ganze gezeichnete
+    // Büste - die Bilder bringen Schultern und Hemd schon mit.
     const F = (typeof window !== 'undefined') ? window.WLFiguren : null;
-    if (F && phase) {
-      const quelle = F.bild(F.figurFuer(a.emoji), F.zustandFuer(phase, a));
-      if (quelle) {
-        kopf = `<div class="kopf"><img class="figur" src="${quelle}" alt=""
-          onerror="this.replaceWith(document.createTextNode('${esc(a.emoji ?? '🙂')}'))"></div>`;
-      }
-    }
+    // «figur» kommt vom Server; die eigene Rechnung ist nur der Notnagel.
+    const quelle = (F && phase)
+      ? F.bild(a.figur ?? F.figurFuer(a.emoji), F.zustandFuer(phase, a))
+      : null;
+    if (quelle) klassen.push('mit-bild', `zustand-${F.zustandFuer(phase, a)}`);
 
     const zeichen = a.licht === 'gruen' ? '<span class="zeichen" style="color:#4ee29b"> ✓</span>'
       : ((a.licht === 'rot' || a.raus === 'rot') ? '<span class="zeichen" style="color:#ff8f84"> ✗</span>' : '');
     const stufe = !a.alive && a.eliminatedAtStep ? ` <span class="hinweis">(Stufe ${a.eliminatedAtStep})</span>` : '';
     const c = farbe(a.color);
 
-    return `<div class="${klassen.join(' ')}" data-id="${a.id ?? ''}"
-      style="--trikot:${c};--breite:${breite}px;--nr:${nr}"
-      ${a.name ? `title="${esc(a.name)}"` : ''}>
-      <div class="licht"></div>
-      ${kopf}
+    // Der Rahmen in der Trikotfarbe: Bei den Bildern ist das Hemd grau, die
+    // Farbe der Person steckt darum im Rahmen statt im Stoff.
+    const koerper = quelle
+      ? `<div class="portraet"><img class="figur" src="${quelle}" alt="" loading="lazy"
+           onerror="this.closest('.buest')?.classList.remove('mit-bild');
+                    this.replaceWith(document.createTextNode('${esc(a.emoji ?? '🙂')}'))"></div>`
+      : `<div class="kopf">${esc(a.emoji ?? '🙂')}</div>
       <svg class="torso" viewBox="0 0 100 64" aria-hidden="true" focusable="false">
         <rect x="42" y="0" width="16" height="14" rx="4" fill="#e8c9a8" opacity="0.7"/>
         <path d="M50 11 C32 13 17 25 12 42 L8 64 H92 L88 42 C83 25 68 13 50 11 Z"
               fill="${c}" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
         <path d="M8 64 L12 42 C17 25 32 13 50 11 C42 22 32 40 30 64 Z" fill="rgba(255,255,255,0.14)"/>
         <path d="M50 11 L42 24 L50 32 L58 24 Z" fill="rgba(255,255,255,0.32)"/>
-      </svg>
+      </svg>`;
+
+    return `<div class="${klassen.join(' ')}" data-id="${a.id ?? ''}"
+      style="--trikot:${c};--breite:${breite}px;--nr:${nr}"
+      ${a.name ? `title="${esc(a.name)}"` : ''}>
+      <div class="licht"></div>
+      ${koerper}
       ${zeigeName ? `<div class="bname">${esc(a.name ?? '')}${zeichen}${stufe}</div>` : ''}
     </div>`;
   }
@@ -140,5 +146,23 @@ const WLArena = (() => {
     finale: 'Finale',
   };
 
-  return { arena, buest, konfetti, breiteFuer, farbe, FARBEN, PHASEN_TITEL, esc };
+  /**
+   * Breite, die den vorhandenen Platz ausnutzt - für den Beamer.
+   *
+   * Die Tabelle in breiteFuer() ist für enge Geräte gedacht. Auf einer Leinwand
+   * von 3 Metern wäre sie verschenkt: Dort sollen die Figuren so gross sein,
+   * wie Breite und Höhe es hergeben, damit man sie aus der letzten Reihe sieht.
+   */
+  function breiteFuerPlatz(anzahl, platzBreite, platzHoehe, { max = 190, min = 74 } = {}) {
+    if (!anzahl || !platzBreite || !platzHoehe) return breiteFuer(anzahl, { max, min });
+    const zeilen = reihenAnzahl(anzahl);
+    const spalten = Math.ceil(anzahl / zeilen);
+    const nachBreite = Math.floor(platzBreite / spalten) - 14;   // Abstand dazwischen
+    const nachHoehe = Math.floor(platzHoehe / zeilen) - 30;      // Name und Abstand
+    return Math.max(min, Math.min(max, nachBreite, nachHoehe));
+  }
+
+  return {
+    arena, buest, konfetti, breiteFuer, breiteFuerPlatz, farbe, FARBEN, PHASEN_TITEL, esc,
+  };
 })();

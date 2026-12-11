@@ -4,7 +4,7 @@ import * as db from './db.js';
 import * as A from './arena.js';
 import * as G from './game.js';
 import {
-  TOTAL_STEPS, blockOfStep, AVATAR_EMOJIS, AVATAR_COLORS, DEFAULT_AVATAR_COLOR,
+  TOTAL_STEPS, blockOfStep, AVATAR_EMOJIS, AVATAR_COLORS, DEFAULT_AVATAR_COLOR, figurFuer,
 } from './defaults.js';
 import { gradeFromPoints, jokerDeduction, pointsForStep } from './grading.js';
 import { pool, questionById, settingsOf, emitArena } from './runtime.js';
@@ -421,6 +421,9 @@ function avatarListe(players, state, settings) {
         id: p.id,
         name: p.name,
         emoji: p.avatar?.emoji ?? '🙂',
+        // Welche animierte Figur dazugehört, rechnet der Server: So bekommen
+        // die ersten zehn Personen zehn verschiedene Figuren.
+        figur: figurFuer(p.avatar?.emoji ?? ''),
         color: p.avatar?.color ?? DEFAULT_AVATAR_COLOR,
         alive: dabei,
         eliminatedAtStep: a.eliminatedAtStep ?? null,

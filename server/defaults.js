@@ -176,3 +176,25 @@ export const AVATAR_COLORS = [
 ];
 
 export const DEFAULT_AVATAR_COLOR = AVATAR_COLORS[0].key;
+
+/**
+ * Animierte Figuren für den Modus «Herausforderer».
+ *
+ * Zehn Modelle, zugelost, nicht wählbar – wie die Mii-Figuren auf der Wii.
+ * Welche Figur jemand bekommt, hängt am Platz des Avatar-Emoji in der Liste
+ * oben: Die ersten zehn Personen bekommen darum zehn verschiedene Figuren,
+ * danach wiederholt es sich gleichmässig. Bei 25 Lernenden kommt jede Figur
+ * zwei- bis dreimal vor – die Namen stehen darunter.
+ *
+ * Die Bilder liegen in public/figuren/ und sind freiwillig: Fehlt eines,
+ * zeigt die Wissensleiter das Emoji.
+ */
+export const FIGUREN = [
+  'fuchs', 'panda', 'loewe', 'frosch', 'eule',
+  'roboter', 'drache', 'pinguin', 'astronaut', 'kaktus',
+];
+
+export function figurFuer(emoji) {
+  const i = AVATAR_EMOJIS.indexOf(emoji);
+  return FIGUREN[(i < 0 ? 0 : i) % FIGUREN.length];
+}
