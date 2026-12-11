@@ -88,34 +88,19 @@ export function onJoin(game, playerId) {
   emitArena(game.id);
 }
 
-/** Freie Avatare eines Spiels. */
-export function avatarAuswahl(gameId, playerId = null) {
-  const vergeben = db.takenAvatars(gameId, playerId);
-  return {
-    emojis: AVATAR_EMOJIS.map((emoji) => ({ emoji, vergeben: vergeben.includes(emoji) })),
-    farben: AVATAR_COLORS,
-  };
-}
-
-/** Avatar wählen. Jedes Emoji gibt es im Spiel nur einmal. */
-export function setAvatar(playerId, { emoji, color } = {}) {
-  const p = db.getPlayer(playerId);
-  if (!p) return { ok: false, reason: 'unbekannt' };
-  if (!AVATAR_EMOJIS.includes(emoji)) return { ok: false, reason: 'unbekanntes_emoji' };
-  if (db.avatarTaken(p.gameId, emoji, playerId)) return { ok: false, reason: 'emoji_vergeben' };
-  const farbe = AVATAR_COLORS.some((f) => f.key === color) ? color : DEFAULT_AVATAR_COLOR;
-  db.savePlayerAvatar(playerId, { emoji, color: farbe });
-  db.logEvent({ gameId: p.gameId, playerId, type: 'avatar', payload: { emoji, color: farbe } });
-  emitArena(p.gameId);
-  return { ok: true, avatar: { emoji, color: farbe } };
-}
-
-/** Wer beim Start keinen Avatar gewählt hat, bekommt den ersten freien. */
-function ensureAvatar(gameId, player) {
+/**
+ * Jede Person bekommt beim Beitreten eine Figur zugelost.
+ *
+ * Ausgesucht wird nichts: Das Emoji bestimmt die Figur auf dem Beamer, und
+ * wer sie sich aussuchen könnte, würde so lange wechseln, bis der Drache
+ * frei ist. Das erste freie Emoji der Liste - so bekommen die ersten zehn
+ * Personen auch zehn verschiedene Figuren (siehe figurFuer in defaults.js).
+ */
+export function ensureAvatar(gameId, player) {
   if (player.avatar?.emoji) return player.avatar;
   const vergeben = db.takenAvatars(gameId);
   const frei = AVATAR_EMOJIS.find((e) => !vergeben.includes(e)) ?? AVATAR_EMOJIS[0];
-  const avatar = { emoji: frei, color: DEFAULT_AVATAR_COLOR };
+  const avatar = { emoji: frei, color: AVATAR_COLORS[vergeben.length % AVATAR_COLORS.length]?.key ?? DEFAULT_AVATAR_COLOR };
   db.savePlayerAvatar(player.id, avatar);
   player.avatar = avatar;
   return avatar;

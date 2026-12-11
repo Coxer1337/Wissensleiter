@@ -151,3 +151,83 @@ describe('Internet-Betrieb: ganzes Training über einzelne Anfragen', () => {
     expect(['rueckmeldung', 'frage', 'serie']).toContain(nachher.state.status);
   });
 });
+
+describe('Herausforderer im Internet-Betrieb: Figur zugelost, Ablauf von selbst', () => {
+  let setId;
+  let gameId;
+  let code;
+  const spieler = [];
+
+  it('legt ein Spiel an und lost jedem Kind beim Beitreten eine Figur zu', async () => {
+    setId = await anfrage({ uebersicht: true }, () => {
+      const id = db.createSet({ title: 'Arena-Satz', subject: 'Geschichte', level: '2. Sek' });
+      db.replaceQuestions(id, fragen());
+      return id;
+    });
+    gameId = await anfrage({ uebersicht: true, setId }, () => engine.createGame({ setId, mode: 'herausforderer' }).id);
+    code = await anfrage({ gameId }, () => db.hydrateGame(db.getGameRow(gameId)).code);
+
+    for (const name of ['Ana B.', 'Beat C.', 'Cora D.']) {
+      const info = await anfrage({ gameId }, () => engine.joinGame({ code, name }));
+      spieler.push(info);
+      // Keine Wahl, kein Zwischenschritt: Die Figur steht sofort.
+      const v = await anfrage({ token: info.token }, () => engine.view(info.playerId));
+      expect(v.player.avatar?.emoji).toBeTruthy();
+    }
+
+    const emojis = new Set();
+    for (const s of spieler) {
+      const v = await anfrage({ token: s.token }, () => engine.view(s.playerId));
+      emojis.add(v.player.avatar.emoji);
+    }
+    expect(emojis.size).toBe(3);
+  });
+
+  it('kennt keinen Weg mehr, den Avatar selbst zu wählen', () => {
+    expect(ereignisse.ERLAUBT).not.toContain('spieler:avatar');
+    expect(ereignisse.ERLAUBT).not.toContain('spieler:avatare');
+    expect(ereignisse.SPIELER['spieler:avatar']).toBeUndefined();
+    expect(engine.setArenaAvatar).toBeUndefined();
+  });
+
+  it('läuft ohne Knopfdruck der Lehrperson von Phase zu Phase', async () => {
+    await anfrage({ gameId }, () => engine.startGame(gameId));
+    const phase = async () => anfrage({ gameId }, () => {
+      engine.aufholenSpiel(gameId);
+      return engine.dashboard(gameId).arena.phase;
+    });
+
+    expect(await phase()).toBe('round_intro');
+
+    // Die Frist der Ankündigung künstlich ablaufen lassen - genau das tut die
+    // Zeit, während niemand eine Anfrage schickt.
+    const fristAbgelaufen = async () => anfrage({ gameId }, () => {
+      const g = db.hydrateGame(db.getGameRow(gameId));
+      const zustand = g.roundState;
+      if (!zustand?.deadline) return;
+      zustand.deadline = Date.now() - 1000;
+      // Zählnummer hochsetzen, sonst weist die Datenbank den Stand als
+      // veraltet ab - die Sperre gegen doppelte Phasenwechsel.
+      zustand.seq = Number(zustand.seq ?? 0) + 1;
+      db.saveRoundState(gameId, zustand);
+    });
+
+    await fristAbgelaufen();
+    expect(await phase()).toBe('question');
+
+    // Alle loggen ein, dann läuft der Rest von allein durch.
+    for (const s of spieler) {
+      await anfrage({ token: s.token }, () => ereignisse.fuerSpieler('spieler:antwort', s.playerId, { index: 0 }));
+    }
+    const gesehen = new Set([await phase()]);
+    for (let i = 0; i < 8; i += 1) {
+      await fristAbgelaufen();
+      gesehen.add(await phase());
+    }
+    expect(gesehen.has('reveal_arena')).toBe(true);
+    expect(gesehen.has('reveal_answer')).toBe(true);
+    // Ohne einen einzigen Aufruf von engine.arenaWeiter ist die nächste
+    // Frage dran - genau das war der Wunsch.
+    expect(gesehen.has('round_intro') || gesehen.has('finale')).toBe(true);
+  });
+});

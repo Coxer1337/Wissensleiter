@@ -19,11 +19,19 @@ export const DEFAULT_TIME_LIMITS = { A: 40, B: 60, C: 90 };
 export const ARENA_TIME_LIMITS = { A: 30, B: 45, C: 60 };
 
 /** Dauer der Arena-Phasen in Millisekunden. */
+/**
+ * Wie lange eine Phase im Modus «Herausforderer» dauert.
+ *
+ * Die Runde läuft von selbst weiter: Lichter 5 s, Auflösung mit der richtigen
+ * Antwort 5 s, Ankündigung «Es geht weiter mit Frage x» 5 s. Die Lehrperson
+ * muss nichts drücken, kann mit «Weiter» aber jederzeit vorspulen oder mit
+ * «Pause» anhalten, wenn sie etwas erklären will.
+ */
 export const ARENA_PHASE_MS = {
   round_intro: 5000,
   locked: 2500,
-  reveal_arena: 4500,
-  reveal_answer: 8000,
+  reveal_arena: 5000,
+  reveal_answer: 5000,
 };
 
 /** Notenformel: Note = base + span * punkte / max, gerundet auf halbe Noten. */
@@ -134,7 +142,7 @@ export function defaultSettings(mode = 'lernstand') {
     ...basis,
     timeLimits: { ...ARENA_TIME_LIMITS },
     phaseMs: { ...ARENA_PHASE_MS },
-    tempo: 'manuell',          // «manuell» oder «automatisch»
+    tempo: 'automatisch',      // «automatisch» oder «manuell» (jede Phase auf Knopfdruck)
     allWrongStays: true,       // alle falsch -> niemand scheidet aus
     showDistribution: true,    // Verteilung A-D bei der Auflösung
     showEliminated: true,      // Ausgeschiedene klein und grau am Rand

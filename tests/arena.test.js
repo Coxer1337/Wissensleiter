@@ -138,8 +138,8 @@ describe('Tempo', () => {
   it('gibt bei «automatisch» für jede Phase eine Dauer', () => {
     const s = { ...arena(), tempo: 'automatisch' };
     expect(A.phaseDurationMs(A.PHASE.ROUND_INTRO, { settings: s })).toBe(5000);
-    expect(A.phaseDurationMs(A.PHASE.REVEAL_ARENA, { settings: s })).toBe(4500);
-    expect(A.phaseDurationMs(A.PHASE.REVEAL_ANSWER, { settings: s })).toBe(8000);
+    expect(A.phaseDurationMs(A.PHASE.REVEAL_ARENA, { settings: s })).toBe(5000);
+    expect(A.phaseDurationMs(A.PHASE.REVEAL_ANSWER, { settings: s })).toBe(5000);
   });
 
   it('lässt die Spannungspause auch bei «manuell» 2,5 Sekunden dauern', () => {
@@ -381,5 +381,15 @@ describe('Figuren', () => {
   it('kennt nur die zehn Figuren und nimmt auch Unsinn entgegen', () => {
     assert.ok(FIGUREN.includes(figurFuer('kein Emoji')));
     assert.ok(FIGUREN.includes(figurFuer('')));
+  });
+});
+
+describe('Tempo im Herausforderer', () => {
+  it('läuft von Haus aus automatisch weiter', () => {
+    const s = defaultSettings('herausforderer');
+    assert.equal(s.tempo, 'automatisch');
+    assert.equal(s.phaseMs.reveal_arena, 5000);
+    assert.equal(s.phaseMs.reveal_answer, 5000);
+    assert.equal(s.phaseMs.round_intro, 5000);
   });
 });

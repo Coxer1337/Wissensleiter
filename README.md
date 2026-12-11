@@ -231,15 +231,16 @@ das Handy zeigt nur an. Fünfzehn Stufen, eine Frage pro Stufe, beim Spielstart 
 sehen dieselbe Frage mit derselben Antwortreihenfolge. Wer falsch antwortet oder nicht
 rechtzeitig einloggt, scheidet aus.
 
-**Vor dem Spiel: Avatar wählen.** Nach dem Namen wählt jede Person ein Emoji (Kopf auf einer
-gezeichneten Büste) und eine Trikotfarbe. Jedes Emoji gibt es nur einmal; vergebene sind
-ausgegraut. Die Wahl steht in der Datenbank und übersteht ein Neuladen.
+**Vor dem Spiel gibt es nichts zu wählen.** Nach dem Namen ist man drin: Figur und Farbe
+lost der Server beim Beitreten zu, jedes Emoji nur einmal. Aussuchen kann sich niemand
+etwas – sonst wird so lange gewechselt, bis der Drache frei ist. Auf dem eigenen Gerät
+steht «Das ist deine Figur», auf dem Beamer steht sie neben allen anderen.
 
 **Die Figuren.** Auf dem Beamer steht für jede Person eine von zehn Figuren – Fuchs, Panda,
 Löwe, Frosch, Eule, Roboter, Drache, Pinguin, Astronaut, Kaktus. Zugelost, nicht wählbar, wie
 die Mii-Figuren auf der Wii. Sie atmen, wippen während der Frage, hüpfen beim Richtig und
 sacken beim Falsch ab; das rechnet der Browser, die Bilder selbst stehen still. Auf den
-Geräten der Lernenden bleibt es beim Emoji. Bilder austauschen: in `public/figuren/` legen,
+Geräten der Lernenden steht dieselbe Figur. Bilder austauschen: in `public/figuren/` legen,
 `npm run figuren` – die Anleitung steht in `public/figuren/LIESMICH.md`. Fehlt ein Bild,
 zeigt die Wissensleiter dort das Emoji.
 
@@ -250,8 +251,8 @@ Eine Runde durchläuft immer dieselben Phasen:
 | `round_intro` | Die Arena mit allen verbliebenen Avataren, einer nach dem anderen im Licht. Kopfzeile: «Frage 7 von 15 · 68 Punkte · noch 18 von 24 im Spiel» | ca. 5 s |
 | `question` | Frage und A–D, Timer auf dem Server (Block A 30 s, B 45 s, C 60 s, einstellbar). Auf dem Handy zählt erst der zweite Tipp («Antwort einloggen?»), danach «Eingeloggt – warte auf die anderen …». Der Beamer zeigt nur «19 / 24 eingeloggt», keine Namen, keine Verteilung | bis alle eingeloggt haben oder die Zeit abläuft |
 | `locked` | Spannungspause, nichts geht mehr | 2–3 s |
-| `reveal_arena` | Ein weisser Suchscheinwerfer wandert durch die Arena, dann fallen grüne und rote Lichtkegel von oben. Zusätzlich ✓ und ✗. Kopfzeile: «17 richtig · 7 raus». Auf dem Handy: der eigene Avatar in Grün oder Rot | ca. 4–5 s |
-| `reveal_answer` | Die richtige Antwort grün, dazu die Erklärung und – wenn eingeschaltet – die Verteilung A–D | ca. 8 s |
+| `reveal_arena` | Ein weisser Suchscheinwerfer wandert durch die Arena, dann fallen grüne und rote Lichtkegel von oben. Zusätzlich ✓ und ✗. Kopfzeile: «17 richtig · 7 raus». Auf dem Handy: der eigene Avatar in Grün oder Rot | 5 s |
+| `reveal_answer` | Die richtige Antwort grün, dazu die Erklärung und – wenn eingeschaltet – die Verteilung A–D | 5 s |
 | `finale` | Nach Stufe 15 oder wenn niemand mehr im Spiel ist: die Überlebenden als «Champions» in Goldlicht mit Konfetti, daneben die Übersicht, wer auf welcher Stufe ausgeschieden ist | bis zum Beenden |
 
 Danach beginnt die nächste Runde wieder mit `round_intro`.
@@ -272,10 +273,11 @@ Danach beginnt die nächste Runde wieder mit `round_intro`.
   berechnen» ist abschaltbar vorhanden, mit dem Hinweis: Ein einziger Fehler beendet das Spiel –
   für Noten eignet sich «Lernstand» besser.
 
-**Steuerung durch die Lehrperson.** Im Dashboard steht «Tempo: Automatisch / Manuell»
-(Standard manuell). Bei «Manuell» schaltet ein grosser Knopf **«Weiter ▸»** zur nächsten Phase,
-damit man zwischendurch erklären kann; die Frage selbst und die Spannungspause laufen immer
-automatisch. Daneben: Start, Pause, Beenden, die Live-Liste mit Avatar, Name und Status
+**Steuerung durch die Lehrperson.** Die Runde läuft von selbst: Lichter 5 s, Auflösung 5 s,
+Ankündigung der nächsten Frage 5 s – niemand muss drücken. Im Dashboard steht «Tempo:
+Automatisch / Manuell» (Standard automatisch); **«Weiter ▸»** spult jederzeit vor, **«Pause»**
+hält an, wenn man etwas erklären will. Bei «Manuell» wartet jede Phase auf den Knopf.
+Daneben: Start, Pause, Beenden, die Live-Liste mit Avatar, Name und Status
 (im Spiel / raus auf Stufe X / im Training / zuschauend / getrennt) und ob die Person in der
 laufenden Runde schon eingeloggt hat.
 
