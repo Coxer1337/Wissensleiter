@@ -183,6 +183,18 @@ describe('Herausforderer im Internet-Betrieb: Figur zugelost, Ablauf von selbst'
     expect(emojis.size).toBe(3);
   });
 
+  it('schickt jedem Gerät dieselbe Figur, die auch die Arena zeigt', async () => {
+    // Das Kind sieht seine Figur an drei Orten: auf dem eigenen Gerät, in der
+    // kleinen Arena darunter und auf dem Beamer. Rechnet eine Stelle selber,
+    // sitzt beim Auflösen plötzlich ein anderes Tier da.
+    for (const s of spieler) {
+      const v = await anfrage({ token: s.token }, () => engine.view(s.playerId));
+      const inArena = v.arena.avatare.find((a) => a.id === s.playerId);
+      expect(v.player.avatar.figur).toBeTruthy();
+      expect(v.player.avatar.figur).toBe(inArena.figur);
+    }
+  });
+
   it('kennt keinen Weg mehr, den Avatar selbst zu wählen', () => {
     expect(ereignisse.ERLAUBT).not.toContain('spieler:avatar');
     expect(ereignisse.ERLAUBT).not.toContain('spieler:avatare');

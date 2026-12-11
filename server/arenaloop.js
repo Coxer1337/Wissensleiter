@@ -519,7 +519,13 @@ export function playerView(playerId) {
   const zeigeAufloesung = state.phase === A.PHASE.REVEAL_ANSWER;
 
   return {
-    player: { id: p.id, name: p.name, avatar: p.avatar ?? null },
+    // Die Figur reist beim Avatar mit: Das Gerät der Person soll nicht selber
+    // rechnen müssen, welche Figur ihr zugelost wurde.
+    player: {
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar ? { ...p.avatar, figur: figurFuer(p.avatar.emoji ?? '') } : null,
+    },
     game: {
       id: game.id, code: game.code, status: game.status, mode: game.mode,
       modeLabel: 'Herausforderer', showGrade: settings.showGrade,

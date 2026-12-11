@@ -42,16 +42,31 @@ const WLFiguren = (() => {
   }
 
   /**
+   * Die Avatar-Emoji in der Reihenfolge, in der sie vergeben werden.
+   *
+   * Muss Zeichen für Zeichen zu AVATAR_EMOJIS in server/defaults.js passen –
+   * ein Test wacht darüber. Die Reihenfolge entscheidet, wer welche Figur
+   * bekommt, darum nie umsortieren.
+   */
+  const AVATAR_EMOJIS = [
+    '🦊', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🤖',
+    '👽', '🧙', '🦖', '🐧', '🦉', '🐯', '🐨', '🐵',
+    '🦈', '🐝', '🐺', '🐢', '🦓', '🦒', '🐬', '🦔',
+    '🦜', '🐘', '🐿️', '🦅', '🐳', '🦩', '🦕', '🐥',
+    '🍕', '🌵', '⚽', '🎸', '🚀', '👑', '🎩', '🧩',
+  ];
+
+  /**
    * Welche Figur gehört zu diesem Avatar?
    *
-   * Aus dem Emoji gerechnet, nicht gespeichert: Dieselbe Person behält ihre
-   * Figur, solange sie ihren Avatar behält, und es braucht keine neue Spalte
-   * in der Datenbank. Aussuchen kann sie sich niemand – so gewollt.
+   * Dieselbe Rechnung wie figurFuer in server/defaults.js: der Platz des
+   * Emoji in der Liste oben. Normalerweise schickt der Server die Figur
+   * ohnehin mit – das hier ist nur der Notnagel, und er muss dasselbe
+   * Ergebnis liefern, sonst wechselt die Figur mitten im Spiel.
    */
   function figurFuer(emoji) {
-    let summe = 0;
-    for (const zeichen of String(emoji ?? '')) summe += zeichen.codePointAt(0);
-    return FIGUREN[summe % FIGUREN.length];
+    const i = AVATAR_EMOJIS.indexOf(String(emoji ?? ''));
+    return FIGUREN[(i < 0 ? 0 : i) % FIGUREN.length];
   }
 
   // ---------- Welche Bilder gibt es wirklich? ----------
@@ -90,7 +105,7 @@ const WLFiguren = (() => {
   /** Gibt es überhaupt Bilder? */
   const istBereit = () => dateien.size > 0;
 
-  return { FIGUREN, ZUSTAENDE, zustandFuer, figurFuer, laden, bild, istBereit };
+  return { FIGUREN, AVATAR_EMOJIS, ZUSTAENDE, zustandFuer, figurFuer, laden, bild, istBereit };
 })();
 
 if (typeof window !== 'undefined') window.WLFiguren = WLFiguren;

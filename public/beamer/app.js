@@ -252,8 +252,8 @@
             <h2 style="color:var(--gold);margin:0">Die Herausforderer</h2>
             <span class="zaehler rechts">${a.avatare.length}</span>
           </div>
-          ${WLArena.arena(a.avatare, { auftritt: true, maxBreite: 150 })}
-          <p class="hinweis">QR-Code scannen, Namen eingeben, Avatar wählen – dann «Bereit!».</p>
+          ${WLArena.arena(a.avatare, { auftritt: true, maxBreite: 150, phase: 'lobby' })}
+          <p class="hinweis">QR-Code scannen, Namen eingeben – die Figur wird zugelost.</p>
         </div>
       </div>
       ${fuss(b)}`;
