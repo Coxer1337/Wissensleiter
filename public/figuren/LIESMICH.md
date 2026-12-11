@@ -1,51 +1,55 @@
-# Animierte Figuren
+# Die Figuren der Wissensleiter
 
-Hier hinein kommen die Bilder der Herausforderer-Figuren. Solange der Ordner
-leer ist, zeigt die Wissensleiter die Emoji – es geht nichts kaputt.
+Zehn Figuren, im Modus «Herausforderer» auf dem Beamer. Zugelost, nicht
+wählbar – wie die Mii-Figuren auf der Wii.
 
-## Dateinamen
+| Datei | Figur |
+|---|---|
+| `fuchs.webp` | Fuchs |
+| `panda.webp` | Panda |
+| `loewe.webp` | Löwe |
+| `frosch.webp` | Frosch |
+| `eule.webp` | Eule |
+| `roboter.webp` | Roboter |
+| `drache.webp` | Drache |
+| `pinguin.webp` | Pinguin |
+| `astronaut.webp` | Astronaut |
+| `kaktus.webp` | Kaktus |
 
-```
-<figur>-<zustand>.gif
-```
+## Ein Standbild genügt
 
-**Zehn Figuren** (die Reihenfolge nie ändern, sie bestimmt die Zuteilung):
+Die Bewegung rechnet der Browser, nicht die Datei: Atmen, Wippen während der
+Frage, ein Hüpfer beim Richtig, Absacken beim Falsch. Darum braucht es **ein**
+Bild pro Figur und keine vierzig Animationsdateien. Das Tempo steht in
+`public/shared/arena.css` und lässt sich dort in einer Zeile ändern.
 
-`fuchs` · `panda` · `loewe` · `frosch` · `eule`
-`roboter` · `drache` · `pinguin` · `astronaut` · `kaktus`
+Grün, Rot und Gold macht ebenfalls die App – der Rahmen um das Bild färbt
+sich. Ins Bild gehört davon nichts.
 
-**Fünf Zustände:**
+## Ein Bild austauschen oder ergänzen
 
-| Zustand | Wann er läuft | Länge |
-|---|---|---|
-| `ruhe` | Lobby, Überleitung, nach dem Einloggen | 3 s, Schleife |
-| `denken` | während die Frage läuft | 4 s, Schleife |
-| `jubel` | richtig geantwortet | 4,5 s |
-| `enttaeuschung` | falsch geantwortet | 4,5 s |
-| `sieg` | Finale, für die Champions | 5 s, Schleife |
+1. Bild in diesen Ordner legen, benannt wie in der Tabelle.
+   Erlaubt sind `.webp`, `.png`, `.jpg`, `.avif` und `.gif`.
+2. `npm run figuren` ausführen. Das schreibt `figuren.json`, und die App
+   nimmt das Bild beim nächsten Laden der Seite.
 
-Beispiel: `fuchs-denken.gif`, `panda-jubel.gif`
+Fehlt eine Datei, zeigt die Wissensleiter dort das Emoji. Das Spiel läuft
+also auch mit drei Bildern oder mit gar keinem.
 
-## Anforderungen
+## Anforderungen an ein neues Bild
 
-- quadratisch, 512 × 512, Hintergrund `#0a1138` oder durchsichtig
-- unter 150 kB pro Datei (25 Figuren gleichzeitig auf dem Beamer!)
-- keine Schrift im Bild – Namen und Fragennummer legt die App darüber
-- Trikotfarbe grau lassen, die Farbe kommt aus dem Spiel
+- Quadratisch, mindestens 512 × 512.
+- Brustbild von vorne: Kopf, Schultern, **graues** T-Shirt. Die Farbe der
+  Person steckt im Rahmen, nicht im Hemd.
+- Hintergrund dunkelblau (`#0a1138`) oder durchsichtig.
+- Keine Schrift, keine Zahlen, kein Rahmen im Bild.
+- Freundlich und neutral – die Figur steht für ein Kind in der Klasse.
 
-## Eintragen
+## Eigenes Bild für einen Zustand
 
-Jede fertige Datei in `figuren.json` unter `dateien` eintragen, ohne `.gif`:
+Wer für eine Figur ein eigenes Bild für Jubel oder Enttäuschung hat, legt es
+als `<figur>-<zustand>.<endung>` daneben, zum Beispiel `fuchs-jubel.webp`.
+Zustände: `ruhe`, `denken`, `jubel`, `enttaeuschung`, `sieg`. Gibt es keines,
+nimmt die App das Standbild und bewegt es.
 
-```json
-{ "dateien": ["fuchs-ruhe", "fuchs-denken", "panda-ruhe"] }
-```
-
-Danach Beamer-Seite neu laden. Was nicht eingetragen ist, bleibt ein Emoji –
-du kannst also mit einer einzigen Figur anfangen.
-
-## Wer bekommt welche Figur?
-
-Niemand sucht sie sich aus. Die Figur wird aus dem zugelosten Avatar-Emoji
-gerechnet (`public/shared/figuren.js`), bleibt für diese Person stabil und
-lässt sich nicht einstellen – wie die Mii-Figuren auf der Wii.
+`figuren.json` schreibt `npm run figuren` – nicht von Hand ändern.

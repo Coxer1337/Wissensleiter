@@ -189,7 +189,7 @@
       // Gibt es Bilder, wechselt auch der Clip: vom Denken ins Stillhalten.
       const bild = el.querySelector('img.figur');
       if (bild && window.WLFiguren) {
-        const neu = WLFiguren.bild(WLFiguren.figurFuer(av.emoji), WLFiguren.zustandFuer(a.phase, av));
+        const neu = WLFiguren.bild(av.figur ?? WLFiguren.figurFuer(av.emoji), WLFiguren.zustandFuer(a.phase, av));
         if (neu && !bild.src.endsWith(neu)) bild.src = neu;
       }
     }
@@ -339,6 +339,24 @@
     // «denkt» lässt die Köpfe leise wippen - aber nur, solange die Frage offen
     // ist. In der Spannungspause halten alle still.
     if (!gesperrt) buehne.querySelector('.arena')?.classList.add('denkt');
+    fuelleArenaPlatz(buehne);
+  }
+
+  /**
+   * Die Figuren so gross machen, wie die Leinwand es hergibt.
+   *
+   * Erst nach dem Zeichnen zu messen ist der einzige Weg: Vorher weiss niemand,
+   * wie viel Platz die Frage über der Arena braucht. Eine Zeile pro Büste, kein
+   * zweites Zeichnen - das Bild springt nicht.
+   */
+  function fuelleArenaPlatz(ziel) {
+    const arena = ziel.querySelector('.arena');
+    const bueste = arena?.querySelectorAll('.buest');
+    if (!bueste?.length) return;
+    const kasten = arena.getBoundingClientRect();
+    const hoehe = window.innerHeight - kasten.top - 48;
+    const breite = WLArena.breiteFuerPlatz(bueste.length, arena.clientWidth, hoehe, { max: 170 });
+    for (const el of bueste) el.style.setProperty('--breite', `${breite}px`);
   }
 
   function zeichneArenaAufloesung(b, a) {

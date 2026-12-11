@@ -1,4 +1,15 @@
 {
-  "hinweis": "Jede fertige Datei hier eintragen, ohne .gif. Beispiel: fuchs-ruhe. Steht eine Figur nicht drin, zeigt die Wissensleiter ihr Emoji.",
-  "dateien": []
+  "hinweis": "Von «npm run figuren» geschrieben. Nicht von Hand ändern.",
+  "dateien": [
+    "astronaut.webp",
+    "drache.webp",
+    "eule.webp",
+    "frosch.webp",
+    "fuchs.webp",
+    "kaktus.webp",
+    "loewe.webp",
+    "panda.webp",
+    "pinguin.webp",
+    "roboter.webp"
+  ]
 }

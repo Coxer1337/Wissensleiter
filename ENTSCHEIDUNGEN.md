@@ -290,3 +290,24 @@ verrät der Beamer nicht – sonst könnte man abschreiben.
 **51. Wer gerade ausgeschieden ist, leuchtet zuerst rot.**
 Grau wird eine Figur erst in der nächsten Runde. Vorher wäre die rote
 Auflösung unter dem Graufilter gar nicht zu sehen gewesen.
+
+**52. Ein Standbild pro Figur, die Bewegung rechnet der Browser.**
+Animierte GIF wären vierzig Dateien, hätten auf dem dunklen Blau harte
+Ränder und müssten für jede Tempoänderung neu erzeugt werden. Zehn
+Standbilder plus CSS wiegen rund 800 kB statt mehrerer Megabyte, bleiben
+scharf, und Grün, Rot und Gold macht ohnehin die App. Was CSS nicht kann,
+ist ein echtes Blinzeln – dafür bräuchte es ein zweites Bild je Figur.
+
+**53. Liegt ein Bild vor, ersetzt es die ganze gezeichnete Büste.**
+Die Bilder bringen Kopf, Schultern und T-Shirt mit; die gezeichnete
+Silhouette darunter wäre doppelt gemoppelt. Die Farbe der Person steckt
+darum im Rahmen um das Porträt statt im Stoff – und derselbe Rahmen wird
+in der Auflösung grün oder rot.
+
+**54. Welche Figur jemand bekommt, rechnet der Server aus dem Platz des
+Emoji in der Liste.** So bekommen die ersten zehn Personen zehn
+verschiedene Figuren, danach wiederholt es sich gleichmässig; bei 25
+Lernenden kommt jede Figur zwei- bis dreimal vor. Das stand vorher in der
+Quersumme des Emoji, die schon bei acht Personen Doppelte erzeugte.
+Auf den Geräten der Lernenden bleibt es beim Emoji: Wer seine Figur sieht,
+bevor er den Avatar wählt, sucht sich sonst doch eine aus.

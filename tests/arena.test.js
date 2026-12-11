@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import assert from 'node:assert/strict';
 import * as A from '../server/arena.js';
-import { defaultSettings, TOTAL_STEPS } from '../server/defaults.js';
+import {
+  defaultSettings, TOTAL_STEPS, AVATAR_EMOJIS, FIGUREN, figurFuer,
+} from '../server/defaults.js';
 
 const arena = () => defaultSettings('herausforderer');
 
@@ -358,5 +361,25 @@ describe('Einloggungen zurücksetzen', () => {
     expect(frisch.lockedIndex).toBe(null);
     expect(frisch.hidden).toEqual([]);
     expect(frisch.jokerUsed).toBe(true);
+  });
+});
+
+describe('Figuren', () => {
+  it('gibt den ersten zehn Avataren zehn verschiedene Figuren', () => {
+    const zehn = AVATAR_EMOJIS.slice(0, 10).map(figurFuer);
+    assert.equal(new Set(zehn).size, 10);
+  });
+
+  it('verteilt alle Emoji gleichmässig auf die zehn Figuren', () => {
+    const zaehler = new Map();
+    for (const e of AVATAR_EMOJIS) zaehler.set(figurFuer(e), (zaehler.get(figurFuer(e)) ?? 0) + 1);
+    const werte = [...zaehler.values()];
+    assert.equal(zaehler.size, FIGUREN.length);
+    assert.ok(Math.max(...werte) - Math.min(...werte) <= 1, `ungleich verteilt: ${werte}`);
+  });
+
+  it('kennt nur die zehn Figuren und nimmt auch Unsinn entgegen', () => {
+    assert.ok(FIGUREN.includes(figurFuer('kein Emoji')));
+    assert.ok(FIGUREN.includes(figurFuer('')));
   });
 });
