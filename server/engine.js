@@ -239,6 +239,9 @@ function insertPlayer(g, name) {
   const playerId = db.createPlayer({ gameId: g.id, name, token: newToken, state });
   db.logEvent({ gameId: g.id, playerId, type: 'beigetreten', payload: { name } });
   if (isSynchron(g)) {
+    // Figur sofort zulosen, nicht erst beim Start: Dann steht sie schon in
+    // der Lobby auf dem Beamer und niemand wartet auf eine Wahl.
+    arenaloop.ensureAvatar(g.id, { id: playerId, avatar: null });
     emitArena(g.id);
     emitGame(g.id);
     return { token: newToken, playerId, gameId: g.id };
@@ -695,19 +698,6 @@ export function advanceArena(gameId) {
   const state = arenaloop.advance(gameId, { grund: 'lehrperson' });
   emitGame(gameId);
   return state;
-}
-
-export function arenaAvatarOptions(gameId, playerId = null) {
-  return arenaloop.avatarAuswahl(gameId, playerId);
-}
-
-export function setArenaAvatar(playerId, avatar) {
-  const res = arenaloop.setAvatar(playerId, avatar);
-  if (res.ok) {
-    const p = db.getPlayer(playerId);
-    if (p) emitGame(p.gameId);
-  }
-  return { ...res, view: view(playerId) };
 }
 
 /** Nach dem Ausscheiden oder bei spätem Beitritt: «zuschauen» oder «training». */

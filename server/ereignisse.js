@@ -28,27 +28,6 @@ export const SPIELER = {
     };
   },
 
-  'spieler:avatare': (playerId) => {
-    const p = db.getPlayer(playerId);
-    return {
-      ok: true,
-      auswahl: engine.arenaAvatarOptions(p.gameId, playerId),
-      eigener: p.avatar ?? null,
-    };
-  },
-
-  'spieler:avatar': (playerId, { emoji, farbe } = {}) => {
-    const res = engine.setArenaAvatar(playerId, { emoji, color: farbe });
-    const p = db.getPlayer(playerId);
-    return {
-      ok: res.ok,
-      reason: res.reason ?? null,
-      avatar: res.avatar ?? null,
-      auswahl: engine.arenaAvatarOptions(p?.gameId, playerId),
-      view: res.view ?? engine.view(playerId),
-    };
-  },
-
   'spieler:rolle': (playerId, { wahl } = {}) => ({
     ok: true,
     view: engine.chooseArenaRole(playerId, wahl === 'training' ? 'training' : 'zuschauen'),

@@ -21,8 +21,6 @@
   let timerId = null;
   let jokerInfo = null;     // {typ, payload}
   let letzteQid = null;
-  let arenaAuswahl = null;  // Avatar-Auswahl vom Server
-  let avatarWahl = { emoji: null, farbe: 'gold' };
   let arenaSig = null;      // damit die Ansicht nicht flackert
   let lichterTimer = null;
   let betrieb = { online: false, brauchtKlassenPasswort: false };
@@ -48,6 +46,9 @@
   // ---------------- Start ----------------
 
   function start() {
+    // Welche Figurenbilder es gibt, einmal nachschlagen. Fehlt der Ordner,
+    // bleibt es bei den Emoji - die Seite läuft so oder so weiter.
+    window.WLFiguren?.laden();
     leiterKnopf.addEventListener('click', () => {
       zeichneLeiter();
       leiterOverlay.classList.add('offen');
@@ -640,7 +641,9 @@
       licht,
       eliminatedAtStep: a.mich.eliminatedAtStep,
     };
-    return `<div class="mein-avatar">${WLArena.buest(eigen, { breite: 150 })}</div>`;
+    // Die eigene Figur sieht man jetzt auch auf dem eigenen Gerät: Aussuchen
+    // kann man sie nicht mehr, also lockt es auch niemanden zum Wechseln.
+    return `<div class="mein-avatar">${WLArena.buest(eigen, { breite: 150, phase: a.phase })}</div>`;
   }
 
   function arenaKopfZeile(v) {
@@ -656,7 +659,7 @@
     const a = v.arena;
     const sig = JSON.stringify([a.phase, a.step, v.question?.qid ?? null, a.mich.role,
       a.mich.lockedIndex, a.mich.alive, a.mich.jokerUsed, a.mich.hidden, v.game.status,
-      a.paused, v.player.avatar?.emoji ?? null, arenaAuswahl ? 1 : 0, avatarWahl.emoji, avatarWahl.farbe]);
+      a.paused, v.player.avatar?.emoji ?? null]);
     const zaehlerNur = sig === arenaSig;
     nameEl.textContent = v.player?.name ?? '';
     leiterKnopf.hidden = false;
@@ -672,7 +675,6 @@
 
     if (v.game.status === 'ended' || a.phase === 'finale') return arenaFinale(v);
     if (v.game.status === 'paused' || a.paused) return zeigePause(v);
-    if (!v.player.avatar) return arenaAvatarWahl(v);
     if (v.game.status === 'lobby') return arenaBereit(v);
     if (a.mich.role === 'wahl') return arenaWahlNachAus(v);
     if (a.mich.role === 'zuschauer') return arenaZuschauen(v);
@@ -683,95 +685,15 @@
     return arenaAuftritt(v);
   }
 
-  // --- Avatar wählen ---
-
-  function arenaAvatarWahl(v) {
-    if (!arenaAuswahl) {
-      buehne.innerHTML = '<div class="karte mitte"><p class="hinweis">Avatare werden geladen …</p></div>';
-      socket.emit('spieler:avatare', {}, (r) => {
-        if (!r?.ok) return;
-        arenaAuswahl = r.auswahl;
-        if (r.eigener) avatarWahl = { emoji: r.eigener.emoji, farbe: r.eigener.color };
-        arenaSig = null;
-        maleArena(ansicht);
-      });
-      return;
-    }
-
-    const vorschau = {
-      name: v.player.name,
-      emoji: avatarWahl.emoji ?? '🙂',
-      color: avatarWahl.farbe,
-      alive: true,
-    };
-
-    buehne.innerHTML = `
-      <div class="karte einblenden">
-        <h2>Wähle deinen Avatar</h2>
-        <p class="hinweis">Jedes Emoji gibt es nur einmal. Ausgegraute sind schon vergeben.</p>
-        <div class="emoji-raster" id="emojiRaster">
-          ${arenaAuswahl.emojis.map((e) => `<button type="button" data-emoji="${esc(e.emoji)}"
-            ${e.vergeben && e.emoji !== avatarWahl.emoji ? 'disabled' : ''}
-            aria-pressed="${e.emoji === avatarWahl.emoji}"
-            aria-label="Avatar ${esc(e.emoji)}${e.vergeben ? ', schon vergeben' : ''}">${esc(e.emoji)}</button>`).join('')}
-        </div>
-        <label style="margin-top:0.9rem">Farbe deiner Büste</label>
-        <div class="farb-reihe" id="farbReihe">
-          ${arenaAuswahl.farben.map((f) => `<button type="button" data-farbe="${esc(f.key)}"
-            style="background:${esc(f.hex)}" aria-pressed="${f.key === avatarWahl.farbe}"
-            aria-label="Farbe ${esc(f.label)}"></button>`).join('')}
-        </div>
-        <div class="vorschau">${WLArena.buest(vorschau, { breite: 150 })}</div>
-        <div id="avatarMeldung"></div>
-        <div class="aktion">
-          <button class="knopf voll" id="bereitKnopf" type="button" ${avatarWahl.emoji ? '' : 'disabled'}>Bereit!</button>
-        </div>
-      </div>`;
-
-    buehne.querySelectorAll('#emojiRaster button').forEach((b) => b.addEventListener('click', () => {
-      avatarWahl = { ...avatarWahl, emoji: b.dataset.emoji };
-      arenaSig = null;
-      maleArena(ansicht);
-    }));
-    buehne.querySelectorAll('#farbReihe button').forEach((b) => b.addEventListener('click', () => {
-      avatarWahl = { ...avatarWahl, farbe: b.dataset.farbe };
-      arenaSig = null;
-      maleArena(ansicht);
-    }));
-    document.getElementById('bereitKnopf').addEventListener('click', () => {
-      socket.emit('spieler:avatar', { emoji: avatarWahl.emoji, farbe: avatarWahl.farbe }, (r) => {
-        if (r?.auswahl) arenaAuswahl = r.auswahl;
-        if (!r?.ok) {
-          const m = document.getElementById('avatarMeldung');
-          const texte = {
-            emoji_vergeben: 'Dieses Emoji hat gerade jemand anderes genommen. Bitte ein anderes wählen.',
-            unbekanntes_emoji: 'Bitte eines der Emojis aus dem Raster wählen.',
-          };
-          if (m) m.innerHTML = `<p class="fehler">${esc(texte[r?.reason] ?? 'Avatar nicht möglich.')}</p>`;
-          arenaSig = null;
-          return;
-        }
-        arenaSig = null;
-        if (r.view) neueAnsicht(r.view);
-      });
-    });
-  }
-
   function arenaBereit(v) {
     buehne.innerHTML = `
       <div class="karte mitte einblenden">
         <h2>Bereit</h2>
         ${meinAvatar(v, null)}
+        <p class="hinweis">Das ist deine Figur. Sie wird zugelost – für alle gleich.</p>
         <p class="hinweis">Alle lösen gleichzeitig dieselbe Frage. Wer falsch antwortet, scheidet aus.</p>
         <p class="hinweis">Die Lehrperson startet das Spiel. Spielcode ${esc(v.game.code)}</p>
-        <button class="knopf klein" id="avatarAendern" type="button" style="margin-top:0.8rem">Avatar ändern</button>
       </div>`;
-    document.getElementById('avatarAendern').addEventListener('click', () => {
-      arenaAuswahl = null;
-      ansicht = { ...ansicht, player: { ...ansicht.player, avatar: null } };
-      arenaSig = null;
-      maleArena(ansicht);
-    });
   }
 
   // --- Runde ---
@@ -893,7 +815,9 @@
           ${a.mich.lastCorrect ? '✓' : '✗'} ${esc(titel)}</p>
         <p class="hinweis">${a.counts?.correct ?? 0} richtig · ${a.counts?.wrong ?? 0} falsch</p>
       </div>
-      ${WLArena.arena(a.avatare, { zeigeName: false, reihen: 2, breite: 56, lichterAn: false })}`;
+      ${WLArena.arena(a.avatare, {
+    zeigeName: false, reihen: 2, breite: 56, lichterAn: false, phase: a.phase,
+  })}`;
 
     // Erst der Suchscheinwerfer-Moment, dann gehen die Lichter an.
     const felder = buehne.querySelectorAll('.arena, #meinLicht');

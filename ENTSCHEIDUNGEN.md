@@ -311,3 +311,22 @@ Lernenden kommt jede Figur zwei- bis dreimal vor. Das stand vorher in der
 Quersumme des Emoji, die schon bei acht Personen Doppelte erzeugte.
 Auf den Geräten der Lernenden bleibt es beim Emoji: Wer seine Figur sieht,
 bevor er den Avatar wählt, sucht sich sonst doch eine aus.
+
+**55. Im Herausforderer gibt es keine Avatarwahl mehr.**
+Wer sich die Figur aussuchen kann, wechselt so lange, bis der Drache frei
+ist – und das Zulosen war ja der Sinn der Sache. Emoji und Farbe vergibt
+der Server beim Beitreten, die Figur ergibt sich daraus. Die Ansicht
+«Wähle deinen Avatar» und die beiden Ereignisse `spieler:avatare` und
+`spieler:avatar` sind samt Serverteil entfernt – nicht nur versteckt,
+sonst bliebe der Weg über ein selbstgebautes Gerät offen. Dafür sieht man
+seine Figur jetzt auch auf dem eigenen Gerät: Aussuchen kann man sie nicht
+mehr, also lockt es auch niemanden zum Wechseln.
+
+**56. Der Herausforderer läuft von Haus aus automatisch.**
+Nach jeder Frage «Weiter» zu drücken, hält den Unterricht auf. Lichter 5 s,
+Auflösung 5 s, Ankündigung der nächsten Frage 5 s, dann geht es weiter –
+rund 18 Sekunden zwischen zwei Fragen. «Manuell» gibt es weiterhin in den
+Einstellungen und im Dashboard, und «Weiter» spult auch im automatischen
+Betrieb vor; «Pause» hält an, wenn die Lehrperson etwas erklären will.
+Auf Vercel läuft kein Timer im Hintergrund: Die nächste Anfrage holt die
+abgelaufene Phase nach (`aufholenSpiel`), der Beamer fragt alle 2–3 s.

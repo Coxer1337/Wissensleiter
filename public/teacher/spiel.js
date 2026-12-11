@@ -69,13 +69,14 @@
             <div class="zeile" style="margin-top:0.6rem; align-items:flex-end">
               <div style="width:200px"><label for="tempoWahl">Tempo</label>
                 <select id="tempoWahl">
+                  <option value="automatisch" selected>Automatisch – läuft von selbst</option>
                   <option value="manuell">Manuell – ich schalte weiter</option>
-                  <option value="automatisch">Automatisch – läuft von selbst</option>
                 </select></div>
             </div>
-            <p class="hinweis" style="margin-top:0.4rem">Bei «Manuell» schaltet ein grosser Knopf
-            «Weiter» zur nächsten Phase, damit du zwischendurch erklären kannst. Die Frage selbst
-            und die Spannungspause laufen immer automatisch ab.</p>
+            <p class="hinweis" style="margin-top:0.4rem">«Automatisch» heisst: Lichter 5 s,
+            Auflösung 5 s, Ankündigung der nächsten Frage 5 s – du musst nichts drücken.
+            «Weiter» spult trotzdem vor, «Pause» hält an, wenn du etwas erklären willst.
+            Bei «Manuell» wartet jede Phase auf deinen Knopf.</p>
             <div class="zeile" style="margin-top:0.7rem">
               <label class="zeile" style="margin:0"><input type="checkbox" id="alleFalsch" checked>
                 <span>Alle falsch – niemand scheidet aus</span></label>

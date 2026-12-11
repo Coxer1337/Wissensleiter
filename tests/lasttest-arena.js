@@ -94,25 +94,8 @@ function spieler(name, token, index) {
     socket.on('connect', () => {
       socket.emit('spieler:anmelden', { token }, (res) => {
         if (!res?.ok) { fehler.push(`${name}: ${res?.fehler}`); schluss('anmeldung'); return; }
-        // Avatar wählen: jede Person nimmt ein anderes Emoji. Greifen zwei Handys
-        // im selben Augenblick zu, weist der Server das zweite ab - dann einfach
-        // das nächste freie Emoji nehmen.
-        const avatarVersuch = (runde) => {
-          if (runde > 8) return;
-          socket.emit('spieler:avatare', {}, (a) => {
-            const frei = (a?.auswahl?.emojis ?? []).filter((e) => !e.vergeben);
-            if (!frei.length) return;
-            const farben = a?.auswahl?.farben ?? [];
-            const wahl = frei[(index + runde) % frei.length];
-            socket.emit('spieler:avatar', {
-              emoji: wahl.emoji,
-              farbe: farben[index % Math.max(1, farben.length)]?.key,
-            }, (res) => {
-              if (!res?.ok) setTimeout(() => avatarVersuch(runde + 1), 20 + zufall(60));
-            });
-          });
-        };
-        avatarVersuch(0);
+        // Die Figur lost der Server beim Beitreten zu - hier gibt es nichts
+        // mehr zu wählen.
       });
     });
 
