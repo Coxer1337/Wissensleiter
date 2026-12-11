@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as A from '../server/arena.js';
 import {
   defaultSettings, TOTAL_STEPS, AVATAR_EMOJIS, FIGUREN, figurFuer,
@@ -381,6 +382,18 @@ describe('Figuren', () => {
   it('kennt nur die zehn Figuren und nimmt auch Unsinn entgegen', () => {
     assert.ok(FIGUREN.includes(figurFuer('kein Emoji')));
     assert.ok(FIGUREN.includes(figurFuer('')));
+  });
+
+  it('rechnet im Browser genau gleich wie auf dem Server', () => {
+    // public/shared/figuren.js hat eine eigene Kopie der Emoji-Liste. Laufen
+    // die beiden auseinander, wechselt mitten im Spiel die Figur - genau das
+    // ist schon einmal passiert.
+    const quelle = readFileSync(new URL('../public/shared/figuren.js', import.meta.url), 'utf8');
+    // eslint-disable-next-line no-new-func
+    const browser = new Function(`${quelle}\nreturn WLFiguren;`)();
+    assert.deepEqual(browser.AVATAR_EMOJIS, AVATAR_EMOJIS);
+    assert.deepEqual(browser.FIGUREN, FIGUREN);
+    for (const e of AVATAR_EMOJIS) assert.equal(browser.figurFuer(e), figurFuer(e));
   });
 });
 

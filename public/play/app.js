@@ -636,6 +636,7 @@
     const eigen = {
       name: v.player.name,
       emoji: v.player.avatar?.emoji ?? '🙂',
+      figur: v.player.avatar?.figur ?? null,
       color: v.player.avatar?.color ?? 'gold',
       alive: a.mich.alive,
       licht,
@@ -807,10 +808,11 @@
         <div class="mein-avatar" id="meinLicht">${WLArena.buest({
     name: v.player.name,
     emoji: v.player.avatar?.emoji ?? '🙂',
+    figur: v.player.avatar?.figur ?? null,
     color: v.player.avatar?.color ?? 'gold',
     alive: true,
     licht,
-  }, { breite: 170 })}</div>
+  }, { breite: 170, phase: a.phase })}</div>
         <p class="gross" style="font-size:1.5rem;color:${a.mich.lastCorrect ? '#4ee29b' : '#ff8f84'}">
           ${a.mich.lastCorrect ? '✓' : '✗'} ${esc(titel)}</p>
         <p class="hinweis">${a.counts?.correct ?? 0} richtig · ${a.counts?.wrong ?? 0} falsch</p>
@@ -895,7 +897,7 @@
             <span class="hex-text">${esc(x.text)}</span></span></button>`).join('')}
         </div>` : ''}
       ${a.phase === 'question' ? `<p class="einlog-info" id="einlogInfo" style="margin-top:0.8rem">${a.lockedCount} von ${a.aliveCount} haben eingeloggt</p>` : ''}
-      ${WLArena.arena(a.avatare, { zeigeName: false, reihen: 2, breite: 56, lichterAn: ['reveal_arena', 'reveal_answer'].includes(a.phase) })}
+      ${WLArena.arena(a.avatare, { zeigeName: false, reihen: 2, breite: 56, lichterAn: ['reveal_arena', 'reveal_answer'].includes(a.phase), phase: a.phase })}
       <div class="aktion">
         <button class="knopf klein" id="dochTraining" type="button">Doch im Training weiterüben</button>
       </div>`;
